@@ -254,10 +254,20 @@ void main()
 	float sBright = mix(SHADOW_BRIGHTNESS, 1.0, rainStrength);
 	float lVis = texture2D(lightmap, vec2(0.0, coord1.y)).r;
 
+    #ifdef IS_ARKE //基岩版整体管线更类似1.16的，使用用1.16的逻辑
+        #if ENABLE_SHADOWS == 1
+            vec3 lMapFull = texture2D(lightmap, vec2(coord1.x, coord1.y)).rgb;
+            vec3 lMapAmbient = texture2D(lightmap, vec2(0.0, coord1.y)).rgb;
+        #else
+            vec3 lMapFull = texture2D(lightmap, vec2(coord1.x, coord1.y * sBright)).rgb;
+            vec3 lMapAmbient = texture2D(lightmap, vec2(0.0, coord1.y * sBright)).rgb;
+        #endif
+    #else
 	// Sample the light map at the FULL block light coordinate and at zero block
 	// light; the difference is the block light (torch, lantern, ...) contribution.
 	vec3 lMapFull = texture2D(lightmap, vec2(coord1.x, coord1.y * sBright)).rgb;
 	vec3 lMapAmbient = texture2D(lightmap, vec2(0.0, coord1.y * sBright)).rgb;
+    #endif
 	vec3 blockLightContribution = max(vec3(0.0), lMapFull - lMapAmbient);
 
 	// How much of the sun reaches this face: 0 = sunlit, 1 = in shadow / facing away.
@@ -268,7 +278,15 @@ void main()
 	// gl_Color.a is deliberately not used here either - without "separateAo" the AO
 	// is already in gl_Color.rgb, and for non-terrain geometry a is a tint alpha
 	// that can be 0.0 (see the detailed comment in gbuffers_textured.fsh).
+    #ifdef IS_ARKE //基岩版整体管线更类似1.16的，使用用1.16的逻辑
+        #if ENABLE_SHADOWS == 1
+            vec3 skyLight = lMapAmbient * mix(sBright, 1.0, clamp(dot(sLight, vec3(0.5)), 0.0, 1.0));
+        #else
+            vec3 skyLight = lMapAmbient;
+        #endif
+    #else
 	vec3 skyLight = lMapAmbient;
+    #endif
 	vec3 blockLight = blockLightContribution
 		* (BLOCK_LIGHT_INTENSITY * mix(1.0, BLOCK_LIGHT_SHADOW_BOOST, shadowAmount));
 

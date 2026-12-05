@@ -415,9 +415,15 @@ void main()
 	float sBright = mix(SHADOW_BRIGHTNESS, 1.0, rainStrength);
 	float lVis = texture2D(lightmap, vec2(0.0, coord1.y)).r;
 
-	// Always sample at FULL block light coordinate to get the proper lightmap value
-	vec3 lMapFull = texture2D(lightmap, vec2(coord1.x, coord1.y * sBright)).rgb;
-	vec3 lMapAmbient = texture2D(lightmap, vec2(0.0, coord1.y * sBright)).rgb;
+    #ifdef IS_ARKE //基岩版整体管线更类似1.16的，使用用1.16的逻辑
+        // 基岩版专用处理
+        vec3 lMapFull = texture2D(lightmap, vec2(coord1.x, coord1.y)).rgb;
+	    vec3 lMapAmbient = texture2D(lightmap, vec2(0.0, coord1.y)).rgb;
+    #else
+	    // Always sample at FULL block light coordinate to get the proper lightmap value
+	    vec3 lMapFull = texture2D(lightmap, vec2(coord1.x, coord1.y * sBright)).rgb;
+	    vec3 lMapAmbient = texture2D(lightmap, vec2(0.0, coord1.y * sBright)).rgb;
+    #endif
 
 	// Calculate the block light contribution (difference between full and ambient)
 	vec3 blockLightContribution = max(vec3(0.0), lMapFull - lMapAmbient);
@@ -445,7 +451,11 @@ void main()
 	// zeroed both the sky light and the block light term, which turned an entity
 	// standing in an occluded spot pitch black while the terrain around it
 	// (a == 1.0) stayed correctly lit.
+    #ifdef IS_ARKE //基岩版整体管线更类似1.16的，使用用1.16的逻辑
+    vec3 skyLight = lMapAmbient * mix(sBright, 1.0, clamp(dot(sLight, vec3(0.5)), 0.0, 1.0));
+    #else
 	vec3 skyLight = lMapAmbient;
+    #endif
 	vec3 blockLight = blockLightContribution
 		* (BLOCK_LIGHT_INTENSITY * mix(1.0, BLOCK_LIGHT_SHADOW_BOOST, shadowAmount));
 
