@@ -72,7 +72,7 @@ option.BLOCK_LIGHT_SHADOW_BOOST.comment = 太阳照不到的面（阴影中或�
 option.PLANT_SWAY = 植物摇摆开关
 option.PLANT_SWAY.comment = 开启后草、花、作物、树苗和树叶等植物会随风摆动
 option.PLANT_SWAY_AMPLITUDE = 植物摇摆幅度
-option.PLANT_SWAY_AMPLITUDE.comment = 植物随风摆动的最大水平位移（单位：方块）
+option.PLANT_SWAY_AMPLITUDE.comment = 植物随风摆动的最大幅度；草和花为最大旋转角度（弧度），树叶为方块位移
 option.PLANT_SWAY_FREQUENCY = 植物摇摆频率
 option.PLANT_SWAY_FREQUENCY.comment = 植物摆动的快慢
 

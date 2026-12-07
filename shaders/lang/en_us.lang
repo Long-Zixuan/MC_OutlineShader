@@ -73,7 +73,7 @@ option.BLOCK_LIGHT_SHADOW_BOOST.comment = Extra block light brightness on faces 
 option.PLANT_SWAY = Plant Wind Sway
 option.PLANT_SWAY.comment = Grass, flowers, crops, saplings, leaves and other plants sway in the wind
 option.PLANT_SWAY_AMPLITUDE = Sway Amplitude
-option.PLANT_SWAY_AMPLITUDE.comment = Maximum horizontal displacement of a swaying plant, in blocks
+option.PLANT_SWAY_AMPLITUDE.comment = Maximum sway amount; radians for grass and flowers, blocks for leaves
 option.PLANT_SWAY_FREQUENCY = Sway Frequency
 option.PLANT_SWAY_FREQUENCY.comment = How fast the plants sway
 

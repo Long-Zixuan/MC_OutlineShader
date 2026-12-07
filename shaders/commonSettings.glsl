@@ -79,15 +79,18 @@ vec3 distortShadow(vec3 pos) {
 // ---------------------------------------------------------------------------
 // Plant wind sway
 // The blocks grouped under block.2 in block.properties (grass, flowers, crops,
-// saplings, seagrass, sugar cane, ...) are displaced by a world-space wind
-// field in gbuffers_textured.vsh (and shadow.vsh, so the shadow of a swaying
-// plant moves with it). Every vertex is anchored to the bottom of its own
-// block, so the base stays in the ground instead of sliding around.
-// Leaves (block.7) use the same field as whole-block translation instead, so a
-// cube-shaped leaf block does not get sheared and the canopy stays coherent.
+// saplings, seagrass, sugar cane, ...) are rotated around the bottom centre of
+// their block with an axis-angle rotation matrix in gbuffers_textured.vsh (and
+// shadow.vsh, so the shadow of a swaying plant moves with it). The bottom
+// vertices stay in the ground; the top of the blade rotates by the full wind
+// angle. This is the same construction as the Unity grass package's
+// AngleAxis3x3() rotation matrix.
+// Leaves (block.7) use the same wind field as whole-block translation instead,
+// so a cube-shaped leaf block does not get sheared and the canopy stays
+// coherent.
 // ---------------------------------------------------------------------------
 #define PLANT_SWAY OFF // [OFF ON]
-#define PLANT_SWAY_AMPLITUDE 0.15 // Maximum horizontal displacement in blocks [0.0 0.05 0.10 0.15 0.20 0.25 0.30 0.40 0.50]
+#define PLANT_SWAY_AMPLITUDE 0.15 // Maximum sway angle for grass/flowers (radians), block offset for leaves [0.0 0.05 0.10 0.15 0.20 0.25 0.30 0.40 0.50]
 #define PLANT_SWAY_FREQUENCY 1.0 // Sway speed multiplier [0.25 0.5 0.75 1.0 1.25 1.5 2.0 2.5 3.0]
 
 // ---------------------------------------------------------------------------
@@ -102,17 +105,10 @@ vec3 distortShadow(vec3 pos) {
 #define WATER_REFLECTIONS OFF // [OFF ON]
 #define WATER_UV_DISTORTION 0.02 // UV distortion of the underwater view [0.00 0.01 0.02 0.03 0.04 0.05]
 
-// Wind displacement for one plant vertex.
-//   relPos        camera-relative world position of the vertex (gbuffers space)
-//   cameraPos     cameraPosition uniform
-//   heightFactor  0 at the bottom of the block, 1 at the top (from at_midBlock)
-//   time          frameTimeCounter
-vec3 getPlantSwayOffset(vec3 relPos, vec3 cameraPos, float heightFactor, float time) {
-    // The bottom of the plant is pinned and the top moves the most. Squaring
-    // the height keeps the lower half fairly stiff, which is how grass behaves.
-    float weight = clamp(heightFactor, 0.0, 1.0);
-    weight *= weight;
-
+// Wind tilt vector: direction and strength of the wind at this world position.
+// For grass/flowers the length is used as a rotation angle (radians); for
+// leaves it is used as a horizontal block offset.
+vec2 getPlantSwayTilt(vec3 relPos, vec3 cameraPos, float time) {
     vec2 worldXZ = relPos.xz + cameraPos.xz;
     float t = time * PLANT_SWAY_FREQUENCY;
 
@@ -124,6 +120,55 @@ vec3 getPlantSwayOffset(vec3 relPos, vec3 cameraPos, float heightFactor, float t
     float side = sin(phase * 1.31 + 0.6) * 0.35;
     float gust = 0.65 + 0.35 * sin(dot(worldXZ, vec2(0.07, -0.05)) + t * 0.45);
 
-    vec2 offset = (vec2(0.8, 0.6) * sway + vec2(-0.6, 0.8) * side) * gust;
-    return vec3(offset.x, 0.0, offset.y) * (PLANT_SWAY_AMPLITUDE * weight);
+    vec2 tilt = (vec2(0.8, 0.6) * sway + vec2(-0.6, 0.8) * side) * gust;
+    return tilt * PLANT_SWAY_AMPLITUDE;
+}
+
+// Whole-block horizontal displacement, used by the cube-shaped leaves.
+vec3 getPlantSwayOffset(vec3 relPos, vec3 cameraPos, float heightFactor, float time) {
+    float weight = clamp(heightFactor, 0.0, 1.0);
+    weight *= weight;
+    vec2 tilt = getPlantSwayTilt(relPos, cameraPos, time);
+    return vec3(tilt.x, 0.0, tilt.y) * weight;
+}
+
+// Rotation matrix around an arbitrary axis (Rodrigues). Same construction as
+// AngleAxis3x3() in the Unity grass package (Shaders/lib/Grass.hlsl, itself
+// sourced from keijiro's gist). GLSL's mat3 constructor takes columns, hence
+// the ordering below.
+mat3 angleAxis3x3(float angle, vec3 axis) {
+    float s = sin(angle);
+    float c = cos(angle);
+    float t = 1.0 - c;
+    float x = axis.x;
+    float y = axis.y;
+    float z = axis.z;
+
+    return mat3(
+        t * x * x + c,     t * x * y + s * z, t * x * z - s * y,
+        t * x * y - s * z, t * y * y + c,     t * y * z + s * x,
+        t * x * z + s * y, t * y * z - s * x, t * z * z + c
+    );
+}
+
+// Rotate a plant vertex around the bottom centre of its block. heightFactor is
+// 0 at the base (never moves) and 1 at the top (full wind angle).
+vec3 rotatePlantAroundBase(vec3 pos, float heightFactor, vec3 blockCenter,
+                           vec3 cameraPos, float time) {
+    float h = clamp(heightFactor, 0.0, 1.0);
+    vec2 tilt = getPlantSwayTilt(blockCenter, cameraPos, time);
+    float angle = length(tilt);
+
+    if (angle < 1e-5 || h <= 0.0) {
+        return pos;
+    }
+
+    // Bend towards the wind: rotate around the horizontal axis perpendicular
+    // to the wind direction.
+    vec3 windDir = vec3(tilt.x, 0.0, tilt.y) / angle;
+    vec3 axis = normalize(cross(vec3(0.0, 1.0, 0.0), windDir));
+    vec3 pivot = vec3(blockCenter.x, pos.y - h, blockCenter.z);
+    mat3 rotation = angleAxis3x3(angle * h, axis);
+
+    return pivot + rotation * (pos - pivot);
 }

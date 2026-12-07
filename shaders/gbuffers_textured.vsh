@@ -45,20 +45,20 @@ void main()
 
 #if PLANT_SWAY == 1
     // block.2 in block.properties groups the plants (grass, flowers, crops,
-    // saplings, seagrass, sugar cane, ...). at_midBlock.xyz is the offset from
-    // this vertex to the centre of its block in 1/64 blocks, so
-    // 0.5 - at_midBlock.y / 64 is 0 at the bottom of the block and 1 at the
-    // top. Using at_midBlock instead of fract(worldY) matters: the top vertex
-    // of a plant sits exactly on a block boundary, where fract(worldY) is 0,
-    // so a height based on fract() would pin the top and let the root move.
+    // saplings, seagrass, sugar cane, ...). They are rotated around the bottom
+    // centre of their block instead of being translated: at_midBlock.xyz is the
+    // offset from this vertex to the block centre in 1/64 blocks, so the base is
+    // pinned and the top of the blade rotates by the full wind angle.
     if (terrainFlag >= 0.5 && abs(mc_Entity.x - 2.0) < 0.5) {
         float heightFactor = clamp(0.5 - at_midBlock.y / 64.0, 0.0, 1.0);
-        pos += getPlantSwayOffset(pos, cameraPosition, heightFactor, frameTimeCounter);
+        vec3 blockCenter = pos + at_midBlock.xyz / 64.0;
+        pos = rotatePlantAroundBase(
+            pos, heightFactor, blockCenter, cameraPosition, frameTimeCounter
+        );
     } else if (terrainFlag >= 0.5 && abs(mc_Entity.x - 7.0) < 0.5) {
         // Leaves are full cube models: move the whole block by the wind field
         // sampled at the block centre, so the cube does not get sheared and
-        // neighbouring leaf blocks keep moving together. A smaller factor than
-        // grass keeps the canopy attached to the tree.
+        // neighbouring leaf blocks keep moving together.
         vec3 blockCenter = pos + at_midBlock.xyz / 64.0;
         pos += getPlantSwayOffset(blockCenter, cameraPosition, 1.0, frameTimeCounter);
     }
