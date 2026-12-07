@@ -83,6 +83,8 @@ vec3 distortShadow(vec3 pos) {
 // field in gbuffers_textured.vsh (and shadow.vsh, so the shadow of a swaying
 // plant moves with it). Every vertex is anchored to the bottom of its own
 // block, so the base stays in the ground instead of sliding around.
+// Leaves (block.7) use the same field as whole-block translation instead, so a
+// cube-shaped leaf block does not get sheared and the canopy stays coherent.
 // ---------------------------------------------------------------------------
 #define PLANT_SWAY OFF // [OFF ON]
 #define PLANT_SWAY_AMPLITUDE 0.15 // Maximum horizontal displacement in blocks [0.0 0.05 0.10 0.15 0.20 0.25 0.30 0.40 0.50]

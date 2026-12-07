@@ -70,7 +70,7 @@ option.BLOCK_LIGHT_SHADOW_BOOST = 阴影中的火把光
 option.BLOCK_LIGHT_SHADOW_BOOST.comment = 太阳照不到的面（阴影中或背光面）上额外的方块光亮度。觉得背光面火把太暗可以调高，1.0 表示不额外增强
 
 option.PLANT_SWAY = 植物摇摆开关
-option.PLANT_SWAY.comment = 开启后草、花、作物、树苗等植物会随风摆动
+option.PLANT_SWAY.comment = 开启后草、花、作物、树苗和树叶等植物会随风摆动
 option.PLANT_SWAY_AMPLITUDE = 植物摇摆幅度
 option.PLANT_SWAY_AMPLITUDE.comment = 植物随风摆动的最大水平位移（单位：方块）
 option.PLANT_SWAY_FREQUENCY = 植物摇摆频率

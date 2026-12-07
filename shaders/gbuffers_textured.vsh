@@ -54,6 +54,13 @@ void main()
     if (terrainFlag >= 0.5 && abs(mc_Entity.x - 2.0) < 0.5) {
         float heightFactor = clamp(0.5 - at_midBlock.y / 64.0, 0.0, 1.0);
         pos += getPlantSwayOffset(pos, cameraPosition, heightFactor, frameTimeCounter);
+    } else if (terrainFlag >= 0.5 && abs(mc_Entity.x - 7.0) < 0.5) {
+        // Leaves are full cube models: move the whole block by the wind field
+        // sampled at the block centre, so the cube does not get sheared and
+        // neighbouring leaf blocks keep moving together. A smaller factor than
+        // grass keeps the canopy attached to the tree.
+        vec3 blockCenter = pos + at_midBlock.xyz / 64.0;
+        pos += getPlantSwayOffset(blockCenter, cameraPosition, 1.0, frameTimeCounter);
     }
 #endif
 

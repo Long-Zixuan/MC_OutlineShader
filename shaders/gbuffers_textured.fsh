@@ -200,10 +200,12 @@ void main()
     vec3 norm = normalize(cross(dFdx(world),dFdy(world)));//对坐标求导 叉乘求法线
 
     #if LAMBERT_MODE == HALF_LAMBERT
-    float lambert = (id>1.5)?pow(dir.y*.5+.5,2):pow(dot(norm,dir)*0.5+0.5,2);
+    // Leaves (id 7) are cubes and keep their face-normal lighting; only the
+    // flat cross-model plants use the sun height directly.
+    float lambert = (id>1.5 && abs(id-7.0)>0.5)?pow(dir.y*.5+.5,2):pow(dot(norm,dir)*0.5+0.5,2);
     #endif
     #if LAMBERT_MODE == LAMBERT
-    float lambert = (id>1.5)?dir.y:dot(norm,dir);
+    float lambert = (id>1.5 && abs(id-7.0)>0.5)?dir.y:dot(norm,dir);
     #endif
 
     float sun = exp((dot(reflect(normalize(world),norm),dir)-1.)*15.*(1.5-.5*flip));

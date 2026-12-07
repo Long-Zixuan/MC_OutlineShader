@@ -19,11 +19,16 @@ void main() {
 
 #if PLANT_SWAY == 1
     // Same wind field as gbuffers_textured.vsh, so the shadow map is rendered
-    // from the swaying plants too. mc_Entity / at_midBlock are only provided
-    // for terrain; the render-type test keeps entities out.
+    // from the swaying plants and leaves too. mc_Entity / at_midBlock are only
+    // provided for terrain; the render-type test keeps entities out.
     if (abs(mc_Entity.x - 2.0) < 0.5 && abs(mc_Entity.y) > 0.5) {
         float heightFactor = clamp(0.5 - at_midBlock.y / 64.0, 0.0, 1.0);
         worldPos.xyz += getPlantSwayOffset(worldPos.xyz, cameraPosition, heightFactor, frameTimeCounter);
+    } else if (abs(mc_Entity.x - 7.0) < 0.5 && abs(mc_Entity.y) > 0.5) {
+        // Leaves: whole-block translation, sampled at the block centre, so the
+        // shadow matches the cube that is actually drawn in the main pass.
+        vec3 blockCenter = worldPos.xyz + at_midBlock.xyz / 64.0;
+        worldPos.xyz += getPlantSwayOffset(blockCenter, cameraPosition, 1.0, frameTimeCounter);
     }
 #endif
 

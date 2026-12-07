@@ -71,7 +71,7 @@ option.BLOCK_LIGHT_SHADOW_BOOST = Torch Light in Shadow
 option.BLOCK_LIGHT_SHADOW_BOOST.comment = Extra block light brightness on faces the sun does not reach (in shadow or facing away). Raise it when torches look too weak on dark faces, 1.0 turns the boost off
 
 option.PLANT_SWAY = Plant Wind Sway
-option.PLANT_SWAY.comment = Grass, flowers, crops, saplings and other plants sway in the wind
+option.PLANT_SWAY.comment = Grass, flowers, crops, saplings, leaves and other plants sway in the wind
 option.PLANT_SWAY_AMPLITUDE = Sway Amplitude
 option.PLANT_SWAY_AMPLITUDE.comment = Maximum horizontal displacement of a swaying plant, in blocks
 option.PLANT_SWAY_FREQUENCY = Sway Frequency
