@@ -12,6 +12,11 @@ uniform mat4 shadowProjection;
 uniform vec3 cameraPosition;
 uniform vec3 shadowLightPosition;
 uniform float frameTimeCounter;
+uniform float rainStrength;
+#ifdef IS_IRIS
+uniform float thunderStrength;
+uniform vec3 eyePosition;
+#endif
 
 varying vec4 color;
 varying vec3 world;
@@ -44,6 +49,22 @@ void main()
     );
 
 #if PLANT_SWAY == 1
+    // Rain and thunder make the wind stronger.
+    float weatherBoost = 1.0 + rainStrength;
+#ifdef IS_IRIS
+    weatherBoost += thunderStrength * 0.6;
+#endif
+
+    // Player position for the grass interaction, in the same camera-relative
+    // space as pos/blockCenter. eyePosition is the player head, so subtract the
+    // approximate eye height to get the feet.
+    vec3 playerWorld = cameraPosition;
+#ifdef IS_IRIS
+    playerWorld = eyePosition;
+#endif
+    vec3 playerPosRel = playerWorld - cameraPosition
+        - vec3(0.0, PLAYER_EYE_HEIGHT, 0.0);
+
     // block.2 in block.properties groups the plants (grass, flowers, crops,
     // saplings, seagrass, sugar cane, ...). They are rotated around the bottom
     // centre of their block instead of being translated: at_midBlock.xyz is the
@@ -53,14 +74,17 @@ void main()
         float heightFactor = clamp(0.5 - at_midBlock.y / 64.0, 0.0, 1.0);
         vec3 blockCenter = pos + at_midBlock.xyz / 64.0;
         pos = rotatePlantAroundBase(
-            pos, heightFactor, blockCenter, cameraPosition, frameTimeCounter
+            pos, heightFactor, blockCenter, cameraPosition, frameTimeCounter,
+            weatherBoost, playerPosRel
         );
     } else if (terrainFlag >= 0.5 && abs(mc_Entity.x - 7.0) < 0.5) {
         // Leaves are full cube models: move the whole block by the wind field
         // sampled at the block centre, so the cube does not get sheared and
         // neighbouring leaf blocks keep moving together.
         vec3 blockCenter = pos + at_midBlock.xyz / 64.0;
-        pos += getPlantSwayOffset(blockCenter, cameraPosition, 1.0, frameTimeCounter);
+        pos += getPlantSwayOffset(
+            blockCenter, cameraPosition, 1.0, frameTimeCounter, weatherBoost
+        );
     }
 #endif
 

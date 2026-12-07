@@ -71,7 +71,9 @@ option.BLOCK_LIGHT_SHADOW_BOOST = Torch Light in Shadow
 option.BLOCK_LIGHT_SHADOW_BOOST.comment = Extra block light brightness on faces the sun does not reach (in shadow or facing away). Raise it when torches look too weak on dark faces, 1.0 turns the boost off
 
 option.PLANT_SWAY = Plant Wind Sway
-option.PLANT_SWAY.comment = Grass, flowers, crops, saplings, leaves and other plants sway in the wind
+option.PLANT_SWAY.comment = Grass, flowers, crops, saplings, leaves and other plants sway in the wind; rain and thunder make the wind stronger
+option.PLANT_PLAYER_INTERACTION = Player Grass Interaction
+option.PLANT_PLAYER_INTERACTION.comment = The local player pushes grass aside when walking through it (local player only)
 option.PLANT_SWAY_AMPLITUDE = Sway Amplitude
 option.PLANT_SWAY_AMPLITUDE.comment = Maximum sway amount; radians for grass and flowers, blocks for leaves
 option.PLANT_SWAY_FREQUENCY = Sway Frequency
@@ -87,5 +89,7 @@ screen.Water = Water
 
 value.PLANT_SWAY.ON = §2On
 value.PLANT_SWAY.OFF = §4Off
+value.PLANT_PLAYER_INTERACTION.ON = §2On
+value.PLANT_PLAYER_INTERACTION.OFF = §4Off
 value.WATER_REFLECTIONS.ON = §2On
 value.WATER_REFLECTIONS.OFF = §4Off

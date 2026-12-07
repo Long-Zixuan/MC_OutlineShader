@@ -92,6 +92,13 @@ vec3 distortShadow(vec3 pos) {
 #define PLANT_SWAY OFF // [OFF ON]
 #define PLANT_SWAY_AMPLITUDE 0.15 // Maximum sway angle for grass/flowers (radians), block offset for leaves [0.0 0.05 0.10 0.15 0.20 0.25 0.30 0.40 0.50]
 #define PLANT_SWAY_FREQUENCY 1.0 // Sway speed multiplier [0.25 0.5 0.75 1.0 1.25 1.5 2.0 2.5 3.0]
+#define PLANT_PLAYER_INTERACTION ON // [OFF ON]
+
+// Player-grass interaction tuning. Only the local player is available to
+// shaders, so this is not a multiplayer player list.
+const float PLANT_PLAYER_RADIUS = 1.6;
+const float PLANT_PLAYER_ANGLE = 1.2;  // max push angle in radians
+const float PLAYER_EYE_HEIGHT = 1.62;  // approx. feet offset from eye position
 
 // ---------------------------------------------------------------------------
 // Water
@@ -107,8 +114,9 @@ vec3 distortShadow(vec3 pos) {
 
 // Wind tilt vector: direction and strength of the wind at this world position.
 // For grass/flowers the length is used as a rotation angle (radians); for
-// leaves it is used as a horizontal block offset.
-vec2 getPlantSwayTilt(vec3 relPos, vec3 cameraPos, float time) {
+// leaves it is used as a horizontal block offset. weatherBoost is 1.0 in clear
+// weather and grows with rainStrength / thunderStrength.
+vec2 getPlantSwayTilt(vec3 relPos, vec3 cameraPos, float time, float weatherBoost) {
     vec2 worldXZ = relPos.xz + cameraPos.xz;
     float t = time * PLANT_SWAY_FREQUENCY;
 
@@ -121,14 +129,15 @@ vec2 getPlantSwayTilt(vec3 relPos, vec3 cameraPos, float time) {
     float gust = 0.65 + 0.35 * sin(dot(worldXZ, vec2(0.07, -0.05)) + t * 0.45);
 
     vec2 tilt = (vec2(0.8, 0.6) * sway + vec2(-0.6, 0.8) * side) * gust;
-    return tilt * PLANT_SWAY_AMPLITUDE;
+    return tilt * (PLANT_SWAY_AMPLITUDE * weatherBoost);
 }
 
 // Whole-block horizontal displacement, used by the cube-shaped leaves.
-vec3 getPlantSwayOffset(vec3 relPos, vec3 cameraPos, float heightFactor, float time) {
+vec3 getPlantSwayOffset(vec3 relPos, vec3 cameraPos, float heightFactor,
+                        float time, float weatherBoost) {
     float weight = clamp(heightFactor, 0.0, 1.0);
     weight *= weight;
-    vec2 tilt = getPlantSwayTilt(relPos, cameraPos, time);
+    vec2 tilt = getPlantSwayTilt(relPos, cameraPos, time, weatherBoost);
     return vec3(tilt.x, 0.0, tilt.y) * weight;
 }
 
@@ -152,23 +161,51 @@ mat3 angleAxis3x3(float angle, vec3 axis) {
 }
 
 // Rotate a plant vertex around the bottom centre of its block. heightFactor is
-// 0 at the base (never moves) and 1 at the top (full wind angle).
+// 0 at the base (never moves) and 1 at the top. Wind and the local player push
+// are composed into one rotation.
 vec3 rotatePlantAroundBase(vec3 pos, float heightFactor, vec3 blockCenter,
-                           vec3 cameraPos, float time) {
+                           vec3 cameraPos, float time, float weatherBoost,
+                           vec3 playerPosRel) {
     float h = clamp(heightFactor, 0.0, 1.0);
-    vec2 tilt = getPlantSwayTilt(blockCenter, cameraPos, time);
-    float angle = length(tilt);
-
-    if (angle < 1e-5 || h <= 0.0) {
+    if (h <= 0.0) {
         return pos;
     }
 
-    // Bend towards the wind: rotate around the horizontal axis perpendicular
-    // to the wind direction.
-    vec3 windDir = vec3(tilt.x, 0.0, tilt.y) / angle;
-    vec3 axis = normalize(cross(vec3(0.0, 1.0, 0.0), windDir));
     vec3 pivot = vec3(blockCenter.x, pos.y - h, blockCenter.z);
-    mat3 rotation = angleAxis3x3(angle * h, axis);
+    mat3 rotation = mat3(1.0);
+
+    // Wind bend.
+    vec2 tilt = getPlantSwayTilt(blockCenter, cameraPos, time, weatherBoost);
+    float windAngle = length(tilt);
+
+    if (windAngle > 1e-5) {
+        vec3 windDir = vec3(tilt.x, 0.0, tilt.y) / windAngle;
+        vec3 windAxis = normalize(cross(vec3(0.0, 1.0, 0.0), windDir));
+        rotation = angleAxis3x3(windAngle * h, windAxis);
+    }
+
+#if PLANT_PLAYER_INTERACTION == 1
+    // The player pushes the grass away from their feet. playerPosRel is the
+    // player's feet position relative to the camera, in the same space as
+    // blockCenter.
+    vec2 toGrass = blockCenter.xz - playerPosRel.xz;
+    float distanceToPlayer = length(toGrass);
+    float verticalOffset = (blockCenter.y - 0.5) - playerPosRel.y;
+
+    if (distanceToPlayer > 0.05 && abs(verticalOffset) < 2.0) {
+        float influence = max(0.0, 1.0 - distanceToPlayer / PLANT_PLAYER_RADIUS);
+        influence *= influence;
+
+        if (influence > 1e-4) {
+            vec3 pushDir = vec3(toGrass.x, 0.0, toGrass.y) / distanceToPlayer;
+            vec3 pushAxis = normalize(cross(vec3(0.0, 1.0, 0.0), pushDir));
+            mat3 pushRotation = angleAxis3x3(
+                PLANT_PLAYER_ANGLE * influence * h, pushAxis
+            );
+            rotation = pushRotation * rotation;
+        }
+    }
+#endif
 
     return pivot + rotation * (pos - pivot);
 }
