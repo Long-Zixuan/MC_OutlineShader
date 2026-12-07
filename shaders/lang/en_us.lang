@@ -69,3 +69,23 @@ option.BLOCK_LIGHT_INTENSITY = Block Light Brightness
 option.BLOCK_LIGHT_INTENSITY.comment = Brightness of block lights such as torches and lanterns
 option.BLOCK_LIGHT_SHADOW_BOOST = Torch Light in Shadow
 option.BLOCK_LIGHT_SHADOW_BOOST.comment = Extra block light brightness on faces the sun does not reach (in shadow or facing away). Raise it when torches look too weak on dark faces, 1.0 turns the boost off
+
+option.PLANT_SWAY = Plant Wind Sway
+option.PLANT_SWAY.comment = Grass, flowers, crops, saplings and other plants sway in the wind
+option.PLANT_SWAY_AMPLITUDE = Sway Amplitude
+option.PLANT_SWAY_AMPLITUDE.comment = Maximum horizontal displacement of a swaying plant, in blocks
+option.PLANT_SWAY_FREQUENCY = Sway Frequency
+option.PLANT_SWAY_FREQUENCY.comment = How fast the plants sway
+
+option.WATER_REFLECTIONS = Water Reflections
+option.WATER_REFLECTIONS.comment = Off keeps the water exactly as before. On keeps the water transparent overall and shows the wave-distorted underwater scene; Fresnel only makes grazing views slightly less transparent
+option.WATER_UV_DISTORTION = Water UV Distortion
+option.WATER_UV_DISTORTION.comment = How strongly the wave normal distorts the underwater view; 0 disables the distortion
+
+screen.Plant = Plants
+screen.Water = Water
+
+value.PLANT_SWAY.ON = §2On
+value.PLANT_SWAY.OFF = §4Off
+value.WATER_REFLECTIONS.ON = §2On
+value.WATER_REFLECTIONS.OFF = §4Off

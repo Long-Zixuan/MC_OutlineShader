@@ -131,14 +131,14 @@ float getTEXTURETextureOutline(vec2 texCoord, vec4 originalColor) {
     return clamp(maxDiff * 4.0, 0.0, 1.0);
 }
 
-/* RENDERTARGETS:0,4 */
+/* RENDERTARGETS:0,4,2 */
 void main()
 {
     vec3 dir = normalize((gbufferModelViewInverse * vec4(shadowLightPosition,0)).xyz);
     float flip = clamp(dir.y/.1,-1.,1.); dir *= flip;
     vec3 norm = normalize(cross(dFdx(world),dFdy(world)));
     float lambert = (id>1.5)?pow(dir.y*.5+.5,2):pow(dot(norm,dir)*0.5+0.5,2);
-    
+
     // Calculate basic sun reflection first
     float sun = exp((dot(reflect(normalize(world),norm),dir)-1.)*15.*(1.5-.5*flip));
 
@@ -321,6 +321,42 @@ void main()
     float fogDist = clamp(length(world) / farDist, 0.0, 1.0);
         fogDist = (isEyeInWater == 1) ? fogDist : pow(fogDist, 3.0);
     col.rgb = mix(col.rgb, skyFog, fogDist);
+
+    // ------------------------------------------------------------------
+    // Water refraction data for composite.fsh
+    // ------------------------------------------------------------------
+    // colortex2.rgb = water face normal in world space (encoded 0..1)
+    // colortex2.a   = 1 for every water face (top, side and bottom)
+    // The normal is the geometric face normal, flipped to face the camera, so
+    // the Fresnel term is valid on top, side and bottom faces alike. The UV
+    // distortion itself is procedural in composite.fsh and does not depend on
+    // the face orientation.
+    vec4 waterData = vec4(0.0);
+    #if WATER_REFLECTIONS == 1
+        float isWater = (id > 0.5 && id < 1.5) ? 1.0 : 0.0;
+
+        if (isWater > 0.5) {
+            vec3 nWorld = cross(dFdx(world), dFdy(world));
+            float nLen = length(nWorld);
+            nWorld = (nLen > 1e-8) ? nWorld / nLen : vec3(0.0, 1.0, 0.0);
+
+            // Water is single-sided; make the normal face the camera so the
+            // Fresnel term is valid on top, side and bottom faces. When seen
+            // from below, this points the normal down instead of up.
+            vec3 toCamera = (length(world) > 1e-5)
+                ? -normalize(world)
+                : vec3(0.0, 1.0, 0.0);
+            if (dot(nWorld, toCamera) < 0.0) {
+                nWorld = -nWorld;
+            }
+
+            waterData = vec4(nWorld * 0.5 + 0.5, 1.0);
+
+            // Opaque water-surface colour for the Fresnel blend in composite.
+            col.a = 1.0;
+        }
+    #endif
+    gl_FragData[2] = waterData;
     
 	// Get the original texture color before biome tinting for better gray detection
 	vec4 originalTexture;
@@ -343,7 +379,7 @@ void main()
         float outline = textureOutline * TEXTURE_OUTLINE_STRENGTH;
         finalColor = mix(finalColor, vec3(0.05, 0.05, 0.05), outline);
     #endif
-    
+
     // Output final lit color to colortex0, original color to colortex4
     gl_FragData[0] = vec4(finalColor, col.a);
 	gl_FragData[1] = vec4(originalTextureColor.rgb, 1.0);

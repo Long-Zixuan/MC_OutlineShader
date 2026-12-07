@@ -3,17 +3,33 @@
 
 #define LIGHT_DIRECTION_OFFSET 0.04 //[0.00 0.01 0.02 0.03 0.04 0.05 0.06 0.07 0.08 0.09 0.1]
 
+attribute vec2 mc_Entity;
+attribute vec4 at_midBlock;
+
 uniform vec3 shadowLightPosition;
+uniform vec3 cameraPosition;
+uniform float frameTimeCounter;
 
 out vec2 uv0;
 
 void main() {
     uv0 = gl_MultiTexCoord0.xy;
-    
+
     vec4 worldPos = gl_Vertex;
+
+#if PLANT_SWAY == 1
+    // Same wind field as gbuffers_textured.vsh, so the shadow map is rendered
+    // from the swaying plants too. mc_Entity / at_midBlock are only provided
+    // for terrain; the render-type test keeps entities out.
+    if (abs(mc_Entity.x - 2.0) < 0.5 && abs(mc_Entity.y) > 0.5) {
+        float heightFactor = clamp(0.5 - at_midBlock.y / 64.0, 0.0, 1.0);
+        worldPos.xyz += getPlantSwayOffset(worldPos.xyz, cameraPosition, heightFactor, frameTimeCounter);
+    }
+#endif
+
     vec3 lightDir = normalize(shadowLightPosition);
     worldPos.xyz -= lightDir * LIGHT_DIRECTION_OFFSET;
-    
+
 	gl_Position = gl_ModelViewProjectionMatrix * worldPos;
 
 	// Apply distortion immediately after transformation
@@ -21,5 +37,5 @@ void main() {
 
 	// Then apply the Iris corrections
 	gl_Position.xy /= mix(1.0, length(gl_Position.xy), 0.85);
-	
+
 }

@@ -75,3 +75,53 @@ vec3 distortShadow(vec3 pos) {
         return pos;
     #endif
 }
+
+// ---------------------------------------------------------------------------
+// Plant wind sway
+// The blocks grouped under block.2 in block.properties (grass, flowers, crops,
+// saplings, seagrass, sugar cane, ...) are displaced by a world-space wind
+// field in gbuffers_textured.vsh (and shadow.vsh, so the shadow of a swaying
+// plant moves with it). Every vertex is anchored to the bottom of its own
+// block, so the base stays in the ground instead of sliding around.
+// ---------------------------------------------------------------------------
+#define PLANT_SWAY OFF // [OFF ON]
+#define PLANT_SWAY_AMPLITUDE 0.15 // Maximum horizontal displacement in blocks [0.0 0.05 0.10 0.15 0.20 0.25 0.30 0.40 0.50]
+#define PLANT_SWAY_FREQUENCY 1.0 // Sway speed multiplier [0.25 0.5 0.75 1.0 1.25 1.5 2.0 2.5 3.0]
+
+// ---------------------------------------------------------------------------
+// Water
+// WATER_REFLECTIONS = OFF leaves the water exactly as it looked before. When it
+// is ON, gbuffers_water.fsh writes the water face normal (top, side and bottom)
+// to colortex2; composite.fsh applies a procedural screen-space wave distortion
+// and samples the opaque lake-bed snapshot (colortex3). A Fresnel term keeps the
+// water transparent everywhere, only slightly less transparent at grazing
+// angles. No screen-space or sky reflection is used.
+// ---------------------------------------------------------------------------
+#define WATER_REFLECTIONS OFF // [OFF ON]
+#define WATER_UV_DISTORTION 0.02 // UV distortion of the underwater view [0.00 0.01 0.02 0.03 0.04 0.05]
+
+// Wind displacement for one plant vertex.
+//   relPos        camera-relative world position of the vertex (gbuffers space)
+//   cameraPos     cameraPosition uniform
+//   heightFactor  0 at the bottom of the block, 1 at the top (from at_midBlock)
+//   time          frameTimeCounter
+vec3 getPlantSwayOffset(vec3 relPos, vec3 cameraPos, float heightFactor, float time) {
+    // The bottom of the plant is pinned and the top moves the most. Squaring
+    // the height keeps the lower half fairly stiff, which is how grass behaves.
+    float weight = clamp(heightFactor, 0.0, 1.0);
+    weight *= weight;
+
+    vec2 worldXZ = relPos.xz + cameraPos.xz;
+    float t = time * PLANT_SWAY_FREQUENCY;
+
+    // Two overlapping waves make the motion less mechanical and a slow gust
+    // makes some patches move more than others. Everything is a function of
+    // world XZ, so neighbouring plants sway together instead of individually.
+    float phase = dot(worldXZ, vec2(0.45, 0.32)) + t * 1.9;
+    float sway = sin(phase) * 0.7 + sin(phase * 0.53 + 1.7) * 0.3;
+    float side = sin(phase * 1.31 + 0.6) * 0.35;
+    float gust = 0.65 + 0.35 * sin(dot(worldXZ, vec2(0.07, -0.05)) + t * 0.45);
+
+    vec2 offset = (vec2(0.8, 0.6) * sway + vec2(-0.6, 0.8) * side) * gust;
+    return vec3(offset.x, 0.0, offset.y) * (PLANT_SWAY_AMPLITUDE * weight);
+}
