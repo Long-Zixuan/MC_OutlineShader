@@ -34,7 +34,12 @@ uniform sampler2D depthtex1; // no translucent geometry, hand included
 uniform sampler2D depthtex2; // no translucent geometry, no hand
 
 uniform mat4 gbufferModelView;
+uniform mat4 gbufferModelViewInverse;
 uniform mat4 gbufferProjectionInverse;
+
+uniform vec3 cameraPosition;
+uniform vec3 sunPosition;
+uniform vec3 moonPosition;
 
 uniform float frameTimeCounter;
 uniform float viewWidth;
@@ -135,6 +140,83 @@ void main() {
                 bottom *= vec3(0.85, 0.94, 1.05);
 
                 color.rgb = mix(color.rgb, bottom, transmission);
+
+                // Sun / moon specular highlight. The existing "Shininess"
+                // setting (光亮) controls both its strength and its range: a
+                // high value gives a brighter, wider glitter path.
+                float shininess = clamp(Shininess, 0.0, 1.0);
+
+                if (shininess > 0.0) {
+                    // High-frequency world-space ripple normal breaks the
+                    // reflection into many small glitter points instead of one
+                    // smooth white smear.
+                    vec3 worldPos = (gbufferModelViewInverse * vec4(viewPos, 1.0)).xyz;
+                    vec3 glintNormal = nView;
+
+                    if (abs(nWorld.y) > 0.5) {
+                        vec2 wp = worldPos.xz + cameraPosition.xz;
+                        float gt = frameTimeCounter;
+
+                        vec2 grad;
+                        grad.x = cos(wp.x * 5.3 + gt * 2.3) * 5.3
+                               + cos((wp.x + wp.y) * 7.1 - gt * 1.7) * 7.1 * 0.45;
+                        grad.y = cos(wp.y * 4.7 - gt * 2.1) * 4.7
+                               + cos((wp.x + wp.y) * 7.1 - gt * 1.7) * 7.1 * 0.45;
+
+                        // Fade the ripple detail with distance so the far water
+                        // does not turn into noisy sparkle soup.
+                        float rippleFade = 1.0 / (1.0 + length(worldPos) * 0.03);
+                        vec3 rippleWorld = normalize(
+                            nWorld + vec3(-grad.x, 0.0, -grad.y) * (0.018 * rippleFade)
+                        );
+                        glintNormal = normalize(mat3(gbufferModelView) * rippleWorld);
+                    } else {
+                        glintNormal = normalize(
+                            nView + vec3(wave.x, wave.y, 0.0) * 0.10
+                        );
+                    }
+
+                    vec3 reflectView = reflect(viewDir, glintNormal);
+
+                    vec3 sunDir = (length(sunPosition) > 1e-4)
+                        ? normalize(sunPosition) : vec3(0.0, 1.0, 0.0);
+                    vec3 moonDir = (length(moonPosition) > 1e-4)
+                        ? normalize(moonPosition) : vec3(0.0, 1.0, 0.0);
+
+                    float sunDot = max(dot(reflectView, sunDir), 0.0);
+                    float moonDot = max(dot(reflectView, moonDir), 0.0);
+
+                    // Higher 光亮 -> lower exponent (wider range) and higher
+                    // brightness, so one slider controls the whole highlight.
+                    float glintExponent = mix(1500.0, 80.0, shininess);
+                    float haloExponent = max(glintExponent * 0.30, 30.0);
+
+                    float sunCore = pow(sunDot, glintExponent);
+                    float moonCore = pow(moonDot, glintExponent);
+                    float sunHalo = pow(sunDot, haloExponent);
+
+                    // Very bright core plus a soft halo. The halo is what makes
+                    // it read as "dazzling" without a separate bloom pass.
+                    float coreIntensity = shininess * 9.0;
+                    float haloIntensity = shininess * 0.35;
+
+                    // The moon is deliberately much dimmer than the sun (and
+                    // dimmer than the previous version): a faint cool glint
+                    // with no broad halo around it.
+                    float moonCoreIntensity = shininess * 0.30;
+
+                    vec3 sunColor = vec3(1.0, 0.97, 0.90);
+                    vec3 moonColor = vec3(0.50, 0.62, 0.85);
+
+                    vec3 glintColor =
+                          sunCore * sunColor * coreIntensity
+                        + sunHalo * sunColor * haloIntensity
+                        + moonCore * moonColor * moonCoreIntensity;
+
+                    // A little highlight even when looking almost straight
+                    // down, stronger at grazing angles where Fresnel is high.
+                    color.rgb += glintColor * (0.20 + 0.80 * fresnel);
+                }
             }
         }
     }

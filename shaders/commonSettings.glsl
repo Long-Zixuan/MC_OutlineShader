@@ -8,7 +8,7 @@
 #define BLOCK_LIGHT_SHADOW_BOOST 1.25 // Extra block light (torch, lantern, ...) brightness for faces the sun does not reach. 1.0 = no boost（这个值调大，反而影子会亮，故不开放调节） [1.0 1.1 1.25 1.5 1.75 2.0 2.5]
 
 //texture settings - Updated to use style system:
-#define Shininess 0.0 //Water shine intensity [0.0 0.25 0.5 0.75 1.0]
+#define Shininess 0.0 //Water sun/moon glint strength and range [0.0 0.25 0.5 0.75 1.0]
 #define ENABLE_DIRECTIONAL_LIGHTING 1 // Enable directional lighitng [OFF ON]
 #define ENABLE_VORONOI_DISTORTION 0 // Enable voronoi distortion [OFF ON]
 

@@ -247,8 +247,14 @@ void main()
 		}
 	#endif
 
-	// Apply shadow-aware sun glare
+	// Apply shadow-aware sun glare. When the water refraction effect is on, the
+	// composite pass draws the sun/moon glint instead; disable this broad glare
+	// so the two do not double up.
+#if WATER_REFLECTIONS == 1
+    vec4 shine = vec4(0.0);
+#else
     vec4 shine = vec4(vec3(sun)*flip*flip,0)*Shininess*step(.9,id)*step(id,1.1) * shadowFactor;
+#endif
 	
 	// LIGHTING CALCULATION
 	float sBright = mix(SHADOW_BRIGHTNESS, 1.0, rainStrength);
