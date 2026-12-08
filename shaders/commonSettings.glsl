@@ -96,8 +96,7 @@ vec3 distortShadow(vec3 pos) {
 
 // Player-grass interaction tuning. Only the local player is available to
 // shaders, so this is not a multiplayer player list.
-const float PLANT_PLAYER_RADIUS = 1.6;
-const float PLANT_PLAYER_ANGLE = 1.2;  // max push angle in radians
+const float PLANT_PLAYER_RADIUS = 1.0; // GrassCollider.radius default in the Unity project
 const float PLAYER_EYE_HEIGHT = 1.62;  // approx. feet offset from eye position
 
 // ---------------------------------------------------------------------------
@@ -160,6 +159,17 @@ mat3 angleAxis3x3(float angle, vec3 axis) {
     );
 }
 
+// Same as GetPerpendicularVector() in the Unity grass package
+// (Shaders/lib/Grass.hlsl). v is in the blade-local frame:
+// x = world x, y = world z, z = world y.
+vec3 getPerpendicularVector(vec3 v) {
+    vec3 perp = vec3(-v.y, v.x, 0.0);
+    if (length(perp) < 0.001) {
+        perp = vec3(0.0, -v.z, v.y);
+    }
+    return normalize(perp);
+}
+
 // Rotate a plant vertex around the bottom centre of its block. heightFactor is
 // 0 at the base (never moves) and 1 at the top. Wind and the local player push
 // are composed into one rotation.
@@ -185,25 +195,37 @@ vec3 rotatePlantAroundBase(vec3 pos, float heightFactor, vec3 blockCenter,
     }
 
 #if PLANT_PLAYER_INTERACTION == 1
-    // The player pushes the grass away from their feet. playerPosRel is the
-    // player's feet position relative to the camera, in the same space as
-    // blockCenter.
-    vec2 toGrass = blockCenter.xz - playerPosRel.xz;
-    float distanceToPlayer = length(toGrass);
-    float verticalOffset = (blockCenter.y - 0.5) - playerPosRel.y;
+    // Ported from grassGeo() in the Unity grass package:
+    //   playerDir      = normalize(PlayerPos - worldPos)
+    //   playerDistance = distance(PlayerPos, worldPos)
+    //   playerAxis     = GetPerpendicularVector(float3(playerDir.x, playerDir.z, playerDir.y))
+    //   playerSample   = max(PlayerRadius - playerDistance, 0)
+    //   angle          = PI * playerSample
+    // PlayerRadius is GrassCollider.radius (default 1.0), and the distance is
+    // 3D, exactly like Unity's distance(); there is no extra vertical cutoff.
+    vec3 rootPos = vec3(blockCenter.x, blockCenter.y - 0.5, blockCenter.z);
+    vec3 toPlayer = playerPosRel - rootPos;
+    float playerDistance = length(toPlayer);
 
-    if (distanceToPlayer > 0.05 && abs(verticalOffset) < 2.0) {
-        float influence = max(0.0, 1.0 - distanceToPlayer / PLANT_PLAYER_RADIUS);
-        influence *= influence;
+    // Unity's normalize() is undefined at exactly zero. Keep a stable fallback
+    // only for that degenerate case; this is not a distance cutoff.
+    vec3 playerDir = (playerDistance > 1e-5)
+        ? toPlayer / playerDistance
+        : vec3(0.0, 1.0, 0.0);
 
-        if (influence > 1e-4) {
-            vec3 pushDir = vec3(toGrass.x, 0.0, toGrass.y) / distanceToPlayer;
-            vec3 pushAxis = normalize(cross(vec3(0.0, 1.0, 0.0), pushDir));
-            mat3 pushRotation = angleAxis3x3(
-                PLANT_PLAYER_ANGLE * influence * h, pushAxis
-            );
-            rotation = pushRotation * rotation;
-        }
+    // Unity passes (x, z, y) because its blade-local frame has z up. The
+    // returned axis is local, so map it back to world: (x, y, z) -> (x, z, y).
+    vec3 localDir = vec3(playerDir.x, playerDir.z, playerDir.y);
+    vec3 localAxis = getPerpendicularVector(localDir);
+    vec3 playerAxis = vec3(localAxis.x, localAxis.z, localAxis.y);
+
+    float playerSample = max(PLANT_PLAYER_RADIUS - playerDistance, 0.0);
+    float playerAngle = 3.14159265359 * playerSample;
+
+    if (playerAngle > 1e-5) {
+        // Unity composes wind * player, i.e. the player rotation is applied
+        // first and the wind tilt is applied on top of it.
+        rotation = rotation * angleAxis3x3(playerAngle * h, playerAxis);
     }
 #endif
 
