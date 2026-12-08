@@ -51,7 +51,7 @@ vec3 viewFromDepth(vec2 uv, float depth) {
 void main() {
     vec4 color = texture2D(colortex0, texcoord);
 
-#if WATER_REFLECTIONS == 1 && PAPER_WORLD == 0
+#if WATER_REFLECTIONS == 1 && PAPER_WORLD == 0 && MC_VERSION >= 10809
     vec4 waterData = texture2D(colortex2, texcoord);
 
     if (waterData.a > 0.5) {

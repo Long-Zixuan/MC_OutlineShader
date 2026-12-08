@@ -80,7 +80,7 @@ option.PLANT_SWAY_FREQUENCY = Sway Frequency
 option.PLANT_SWAY_FREQUENCY.comment = How fast the plants sway
 
 option.WATER_REFLECTIONS = Water Reflections
-option.WATER_REFLECTIONS.comment = Off keeps the water exactly as before. On keeps the water transparent overall and shows the wave-distorted underwater scene; Fresnel only makes grazing views slightly less transparent
+option.WATER_REFLECTIONS.comment = Only works at MC version 1.8.9 and above
 option.WATER_UV_DISTORTION = Water UV Distortion
 option.WATER_UV_DISTORTION.comment = How strongly the wave normal distorts the underwater view; 0 disables the distortion
 

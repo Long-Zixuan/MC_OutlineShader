@@ -97,10 +97,10 @@ const vec2 offsets[32] = vec2[32](
 // Water-specific PCF shadow sampling with reduced samples and increased bias
 float sWaterPCF(sampler2D sTex, vec3 sSPos, float bRad){
     float sMap = 0.0;
-    float bNoise = texture(noisetex, gl_FragCoord.xy / vec2(noiseTextureResolution)).r;
+    float bNoise = texture2D(noisetex, gl_FragCoord.xy / vec2(noiseTextureResolution)).r;
     int samples = min(WATER_PCF_SAMPLES, PCF_SAMPLE);
     for(int i = 0; i < samples; i++){
-        sMap += step(sSPos.z, texture(sTex, sSPos.xy + (rot2D(bNoise * 6.28318531) * offsets[i] * bRad * WATER_SHADOW_SOFTNESS)).r);
+        sMap += step(sSPos.z, texture2D(sTex, sSPos.xy + (rot2D(bNoise * 6.28318531) * offsets[i] * bRad * WATER_SHADOW_SOFTNESS)).r);
     }
     return sMap / float(samples);
 }
@@ -229,8 +229,8 @@ void main()
 				float sMap0 = sWaterPCF(shadowtex0, sSPos, bRad);
 				float sMap1 = sWaterPCF(shadowtex1, sSPos, bRad);
 			#else
-				float sMap0 = step(sSPos.z, texture(shadowtex0, sSPos.xy).r);
-				float sMap1 = step(sSPos.z, texture(shadowtex1, sSPos.xy).r);
+				float sMap0 = step(sSPos.z, texture2D(shadowtex0, sSPos.xy).r);
+				float sMap1 = step(sSPos.z, texture2D(shadowtex1, sSPos.xy).r);
 			#endif
 
 			// Calculate shadow factor for sun glare modulation
@@ -254,7 +254,7 @@ void main()
 	float sBright = mix(SHADOW_BRIGHTNESS, 1.0, rainStrength);
 	float lVis = texture2D(lightmap, vec2(0.0, coord1.y)).r;
 
-    #ifdef IS_ARKE //基岩版整体管线更类似1.16的，使用用1.16的逻辑
+    #if defined(IS_ARKE) || (MC_VERSION < 11700) //基岩版整体管线更类似1.16的，使用用1.16的逻辑
         #if ENABLE_SHADOWS == 1
             vec3 lMapFull = texture2D(lightmap, vec2(coord1.x, coord1.y)).rgb;
             vec3 lMapAmbient = texture2D(lightmap, vec2(0.0, coord1.y)).rgb;
@@ -278,7 +278,7 @@ void main()
 	// gl_Color.a is deliberately not used here either - without "separateAo" the AO
 	// is already in gl_Color.rgb, and for non-terrain geometry a is a tint alpha
 	// that can be 0.0 (see the detailed comment in gbuffers_textured.fsh).
-    #ifdef IS_ARKE //基岩版整体管线更类似1.16的，使用用1.16的逻辑
+    #if defined(IS_ARKE) || (MC_VERSION < 11700)  //基岩版整体管线更类似1.16的，使用用1.16的逻辑
         #if ENABLE_SHADOWS == 1
             vec3 skyLight = lMapAmbient * mix(sBright, 1.0, clamp(dot(sLight, vec3(0.5)), 0.0, 1.0));
         #else
@@ -332,7 +332,7 @@ void main()
     // distortion itself is procedural in composite.fsh and does not depend on
     // the face orientation.
     vec4 waterData = vec4(0.0);
-    #if WATER_REFLECTIONS == 1
+    #if WATER_REFLECTIONS == 1 && MC_VERSION >= 10809
         float isWater = (id > 0.5 && id < 1.5) ? 1.0 : 0.0;
 
         if (isWater > 0.5) {
