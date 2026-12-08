@@ -190,9 +190,10 @@ vec3 rotatePlantAroundBase(vec3 pos, float heightFactor, vec3 blockCenter,
     // blockCenter.
     vec2 toGrass = blockCenter.xz - playerPosRel.xz;
     float distanceToPlayer = length(toGrass);
+    distanceToPlayer = max(distanceToPlayer, 0.0001);
     float verticalOffset = (blockCenter.y - 0.5) - playerPosRel.y;
 
-    if (distanceToPlayer > 0.05 && abs(verticalOffset) < 2.0) {
+    if (abs(verticalOffset) < 2.0) {
         float influence = max(0.0, 1.0 - distanceToPlayer / PLANT_PLAYER_RADIUS);
         influence *= influence;
 
