@@ -45,6 +45,8 @@ uniform float frameTimeCounter;
 uniform float viewWidth;
 uniform float viewHeight;
 
+uniform float rainStrength;
+
 varying vec2 texcoord;
 
 vec3 viewFromDepth(vec2 uv, float depth) {
@@ -146,7 +148,8 @@ void main() {
                 // high value gives a brighter, wider glitter path.
                 float shininess = clamp(Shininess, 0.0, 1.0);
 
-                if (shininess > 0.0) {
+                if (shininess > 0.0 && rainStrength == 0.0) 
+                {
                     // High-frequency world-space ripple normal breaks the
                     // reflection into many small glitter points instead of one
                     // smooth white smear.
