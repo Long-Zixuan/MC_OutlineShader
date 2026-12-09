@@ -137,6 +137,14 @@ void main() {
 
                 vec3 bottom = texture2D(colortex3, uv).rgb;
 
+                // The opaque snapshot has no water in front of it, so without
+                // absorption the lake bed looks too bright and clear. Water
+                // absorbs red first; this only runs for water pixels, so the
+                // rest of the image is untouched.
+                vec3 bottomViewPos = viewFromDepth(uv, refractedDepth);
+                float waterThickness = length(bottomViewPos - viewPos);
+                bottom *= exp(-vec3(0.65, 0.25, 0.18) * waterThickness);
+
                 // A slight blue tint so the distorted bottom still reads as
                 // water rather than dry sand.
                 bottom *= vec3(0.85, 0.94, 1.05);
