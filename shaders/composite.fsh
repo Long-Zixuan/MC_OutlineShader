@@ -145,7 +145,7 @@ void main() {
                 // non-absorbed water look.
                 vec3 bottomViewPos = viewFromDepth(uv, refractedDepth);
                 float waterThickness = length(bottomViewPos - viewPos);
-                bottom *= exp(-vec3(0.65, 0.25, 0.18) * waterThickness);
+                bottom *= exp(-vec3(0.65, 0.25, 0.18) * (waterThickness * WATER_ABSORPTION_RATE));
 #endif
 
                 // A slight blue tint so the distorted bottom still reads as

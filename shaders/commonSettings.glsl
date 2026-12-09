@@ -114,6 +114,8 @@ const float PLAYER_EYE_HEIGHT = 1.62;  // approx. feet offset from eye position
 
 // Depth-based sunlight absorption for the water bottom (MC 1.17+ only).
 #define WATER_DEPTH_ABSORPTION ON // [OFF ON]
+// Absorption rate multiplier (MC 1.17+ only). 1.0 keeps the previous value.
+#define WATER_ABSORPTION_RATE 1.0 // [0.0 0.25 0.5 0.75 1.0 1.5 2.0 3.0 4.0]
 
 // Wind tilt vector: direction and strength of the wind at this world position.
 // For grass/flowers the length is used as a rotation angle (radians); for

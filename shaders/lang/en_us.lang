@@ -85,6 +85,8 @@ option.WATER_UV_DISTORTION = Water UV Distortion
 option.WATER_UV_DISTORTION.comment = How strongly the wave normal distorts the underwater view; 0 disables the distortion
 option.WATER_DEPTH_ABSORPTION = Depth-Based Water Absorption
 option.WATER_DEPTH_ABSORPTION.comment = Darkens and tints the underwater bottom by depth; OFF restores the old effect (only effective on 1.17+)
+option.WATER_ABSORPTION_RATE = Depth Absorption Rate
+option.WATER_ABSORPTION_RATE.comment = How strongly water absorbs sunlight with depth; 0 disables it, 1 is the default (only effective on 1.17+)
 
 screen.Plant = Plants
 screen.Water = Water

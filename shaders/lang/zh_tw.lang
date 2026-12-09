@@ -84,6 +84,8 @@ option.WATER_UV_DISTORTION = 水UV扭曲强度
 option.WATER_UV_DISTORTION.comment = 水面波纹造成的 UV 扭曲幅度；0 表示不扭曲，数值越大水底晃动越明显
 option.WATER_DEPTH_ABSORPTION = 按水深吸收阳光
 option.WATER_DEPTH_ABSORPTION.comment = 开启后按水深压暗、偏蓝水底；关闭恢复旧效果（仅 1.17 及以上版本有效）
+option.WATER_ABSORPTION_RATE = 水深吸收率
+option.WATER_ABSORPTION_RATE.comment = 水对阳光的吸收强度；0 表示不吸收，1 为默认值（仅 1.17 及以上版本有效）
 
 screen.Plant = 植物
 screen.Water = 水
