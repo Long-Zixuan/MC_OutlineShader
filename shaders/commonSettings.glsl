@@ -112,6 +112,9 @@ const float PLAYER_EYE_HEIGHT = 1.62;  // approx. feet offset from eye position
 #define WATER_REFLECTIONS OFF // [OFF ON]
 #define WATER_UV_DISTORTION 0.02 // UV distortion of the underwater view [0.00 0.01 0.02 0.03 0.04 0.05]
 
+// Depth-based sunlight absorption for the water bottom (MC 1.17+ only).
+#define WATER_DEPTH_ABSORPTION ON // [OFF ON]
+
 // Wind tilt vector: direction and strength of the wind at this world position.
 // For grass/flowers the length is used as a rotation angle (radians); for
 // leaves it is used as a horizontal block offset. weatherBoost is 1.0 in clear

@@ -83,6 +83,8 @@ option.WATER_REFLECTIONS = Water Reflections
 option.WATER_REFLECTIONS.comment = Only works at MC version 1.8.9 and above
 option.WATER_UV_DISTORTION = Water UV Distortion
 option.WATER_UV_DISTORTION.comment = How strongly the wave normal distorts the underwater view; 0 disables the distortion
+option.WATER_DEPTH_ABSORPTION = Depth-Based Water Absorption
+option.WATER_DEPTH_ABSORPTION.comment = Darkens and tints the underwater bottom by depth; OFF restores the old effect (only effective on 1.17+)
 
 screen.Plant = Plants
 screen.Water = Water
@@ -93,3 +95,5 @@ value.PLANT_PLAYER_INTERACTION.ON = §2On
 value.PLANT_PLAYER_INTERACTION.OFF = §4Off
 value.WATER_REFLECTIONS.ON = §2On
 value.WATER_REFLECTIONS.OFF = §4Off
+value.WATER_DEPTH_ABSORPTION.ON = §2On
+value.WATER_DEPTH_ABSORPTION.OFF = §4Off

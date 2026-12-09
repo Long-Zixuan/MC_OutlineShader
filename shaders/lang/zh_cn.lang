@@ -82,6 +82,8 @@ option.WATER_REFLECTIONS = 水反开关
 option.WATER_REFLECTIONS.comment = 仅支持1.8.9 及以上版本
 option.WATER_UV_DISTORTION = 水UV扭曲强度
 option.WATER_UV_DISTORTION.comment = 水面波纹造成的 UV 扭曲幅度；0 表示不扭曲，数值越大水底晃动越明显
+option.WATER_DEPTH_ABSORPTION = 按水深吸收阳光
+option.WATER_DEPTH_ABSORPTION.comment = 开启后按水深压暗、偏蓝水底；关闭恢复旧效果（仅 1.17 及以上版本有效）
 
 screen.Plant = 植物
 screen.Water = 水
@@ -92,3 +94,5 @@ value.PLANT_PLAYER_INTERACTION.ON = §2开
 value.PLANT_PLAYER_INTERACTION.OFF = §4关
 value.WATER_REFLECTIONS.ON = §2开
 value.WATER_REFLECTIONS.OFF = §4关
+value.WATER_DEPTH_ABSORPTION.ON = §2开
+value.WATER_DEPTH_ABSORPTION.OFF = §4关
