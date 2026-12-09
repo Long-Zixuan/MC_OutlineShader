@@ -43,10 +43,21 @@ void main()
 
     // Terrain is the only geometry that has a block render type (mc_Entity.y = +-1)
     // and the at_midBlock attribute. Entities / particles / text get neither (0).
+    // at_midBlock was added in OptiFine 1.16.5 G8; on 1.14 and older it is zero
+    // for every vertex, so midBlockValid tells us whether we can trust it.
+    float midBlockValid = step(1e-6, dot(at_midBlock.xyz, at_midBlock.xyz));
     terrainFlag = max(
         step(0.5, abs(mc_Entity.y)),
-        step(1e-6, dot(at_midBlock.xyz, at_midBlock.xyz))
+        midBlockValid
     );
+
+    // at_midBlock only exists on OptiFine 1.16.5 G8 and newer. Force the old
+    // fallback below 1.16.5 even if some loader leaves junk in the attribute.
+#if MC_VERSION >= 11605
+    float useMidBlock = midBlockValid;
+#else
+    float useMidBlock = 0.0;
+#endif
 
 #if PLANT_SWAY == 1
     // Rain and thunder make the wind stronger.
@@ -67,24 +78,71 @@ void main()
 
     // block.2 in block.properties groups the plants (grass, flowers, crops,
     // saplings, seagrass, sugar cane, ...). They are rotated around the bottom
-    // centre of their block instead of being translated: at_midBlock.xyz is the
-    // offset from this vertex to the block centre in 1/64 blocks, so the base is
-    // pinned and the top of the blade rotates by the full wind angle.
+    // centre of their block.
     if (terrainFlag >= 0.5 && abs(mc_Entity.x - 2.0) < 0.5) {
-        float heightFactor = clamp(0.5 - at_midBlock.y / 64.0, 0.0, 1.0);
-        vec3 blockCenter = pos + at_midBlock.xyz / 64.0;
+        float heightFactor;
+        vec3 blockCenter;
+
+        if (useMidBlock > 0.5) {
+            // Normal path: at_midBlock gives the complete offset to the block
+            // centre in 1/64 blocks, so the base is pinned and the top rotates.
+            heightFactor = clamp(0.5 - at_midBlock.y / 64.0, 0.0, 1.0);
+            blockCenter = pos + at_midBlock.xyz / 64.0;
+        } else {
+            // 1.14/1.15: no at_midBlock. Terrain vertices are chunk-local
+            // (gl_Vertex in 0..16), and gl_ModelViewMatrix[3] is the chunk
+            // origin in view space. Reconstruct the block centre from those
+            // instead of using pos + cameraPosition, whose fractional camera
+            // offset can make the two sides of a cross land in different
+            // blocks and turn the rotation into translation/shear.
+            vec3 modelOriginRel =
+                mat3(gbufferModelViewInverse) * gl_ModelViewMatrix[3].xyz
+                + gbufferModelViewInverse[3].xyz;
+
+            vec3 localPos = gl_Vertex.xyz;
+            vec3 localBlock = floor(localPos);
+
+            // Top/bottom from the texture. If mc_midTexCoord is available,
+            // compare in the texture-matrix (sampling) space so a flipped V
+            // axis does not invert top and bottom. If it is zero/unbound, the
+            // vanilla top is V=0.
+            float isTop;
+            if (abs(mc_midTexCoord.t) > 1e-5) {
+                vec2 texT = (gl_TextureMatrix[0] * gl_MultiTexCoord0).st;
+                vec2 midT = (gl_TextureMatrix[0] * vec4(mc_midTexCoord, 1.0)).st;
+                isTop = step(texT.t, midT.t);
+            } else {
+                isTop = step(gl_MultiTexCoord0.t, 0.0);
+            }
+            float localY = fract(localPos.y);
+
+            // Full-height plants have the top vertex exactly on a block
+            // boundary, where fract() is 0; shorter crops keep their real
+            // height (0.25/0.5/0.75).
+            heightFactor = isTop * ((localY < 0.02) ? 1.0 : localY);
+
+            blockCenter = modelOriginRel + vec3(
+                localBlock.x + 0.5,
+                localPos.y - heightFactor + 0.5,
+                localBlock.z + 0.5
+            );
+        }
+
         pos = rotatePlantAroundBase(
             pos, heightFactor, blockCenter, cameraPosition, frameTimeCounter,
             weatherBoost, playerPosRel
         );
     } else if (terrainFlag >= 0.5 && abs(mc_Entity.x - 7.0) < 0.5) {
         // Leaves are full cube models: move the whole block by the wind field
-        // sampled at the block centre, so the cube does not get sheared and
-        // neighbouring leaf blocks keep moving together.
-        vec3 blockCenter = pos + at_midBlock.xyz / 64.0;
-        pos += getPlantSwayOffset(
-            blockCenter, cameraPosition, 1.0, frameTimeCounter, weatherBoost
-        );
+        // sampled at the block centre. Without at_midBlock (1.14 and older) the
+        // cube centre cannot be reconstructed reliably from a corner vertex, so
+        // skip the sway instead of shearing the cube.
+        if (useMidBlock > 0.5) {
+            vec3 blockCenter = pos + at_midBlock.xyz / 64.0;
+            pos += getPlantSwayOffset(
+                blockCenter, cameraPosition, 1.0, frameTimeCounter, weatherBoost
+            );
+        }
     }
 #endif
 
