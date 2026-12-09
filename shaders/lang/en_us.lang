@@ -91,6 +91,8 @@ option.WATER_ABSORPTION_RATE.comment = How strongly water absorbs sunlight with 
 screen.Plant = Plants
 screen.Water = Water
 
+profile.comment=VanillaStyle - vanilla look; Low - low; Normal - normal; High - high; Ultra - ultra
+
 value.PLANT_SWAY.ON = §2On
 value.PLANT_SWAY.OFF = §4Off
 value.PLANT_PLAYER_INTERACTION.ON = §2On

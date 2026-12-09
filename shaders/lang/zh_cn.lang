@@ -90,6 +90,8 @@ option.WATER_ABSORPTION_RATE.comment = 水对阳光的吸收强度；0 表示不
 screen.Plant = 植物
 screen.Water = 水
 
+profile.comment=VanillaStyle - 原版风格；Low - 低配；Normal - 普通；High - 高配；Ultra - 极致
+
 value.PLANT_SWAY.ON = §2开
 value.PLANT_SWAY.OFF = §4关
 value.PLANT_PLAYER_INTERACTION.ON = §2开
