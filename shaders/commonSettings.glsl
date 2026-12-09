@@ -118,7 +118,7 @@ const float PLAYER_EYE_HEIGHT = 1.62;  // approx. feet offset from eye position
 // weather and grows with rainStrength / thunderStrength.
 vec2 getPlantSwayTilt(vec3 relPos, vec3 cameraPos, float time, float weatherBoost) {
     vec2 worldXZ = relPos.xz + cameraPos.xz;
-    float t = time * PLANT_SWAY_FREQUENCY;
+    float t = time * PLANT_SWAY_FREQUENCY * weatherBoost;
 
     // Two overlapping waves make the motion less mechanical and a slow gust
     // makes some patches move more than others. Everything is a function of
