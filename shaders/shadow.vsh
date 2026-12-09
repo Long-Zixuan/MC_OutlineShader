@@ -15,6 +15,9 @@ uniform float rainStrength;
 uniform float thunderStrength;
 uniform vec3 eyePosition;
 #endif
+#ifdef MC_RENDER_STAGE_TERRAIN_SOLID
+uniform int renderStage;
+#endif
 
 out vec2 uv0;
 
@@ -41,6 +44,20 @@ void main() {
     float useMidBlock = 0.0;
 #endif
 
+    // Only real terrain gets plant/leaf sway. This keeps the sleeping player
+    // model's held item from being deformed when it is rendered in the shadow
+    // pass with a non-hand render stage.
+    bool isTerrainGeometry = true;
+#ifdef MC_RENDER_STAGE_TERRAIN_SOLID
+    isTerrainGeometry = (renderStage == MC_RENDER_STAGE_TERRAIN_SOLID);
+#ifdef MC_RENDER_STAGE_TERRAIN_CUTOUT
+    isTerrainGeometry = isTerrainGeometry || (renderStage == MC_RENDER_STAGE_TERRAIN_CUTOUT);
+#endif
+#ifdef MC_RENDER_STAGE_TERRAIN_CUTOUT_MIPPED
+    isTerrainGeometry = isTerrainGeometry || (renderStage == MC_RENDER_STAGE_TERRAIN_CUTOUT_MIPPED);
+#endif
+#endif
+
     // Player feet position relative to the camera, same space as worldPos.
     vec3 playerWorld = cameraPosition;
 #ifdef IS_IRIS
@@ -52,7 +69,7 @@ void main() {
     // Same wind field as gbuffers_textured.vsh, so the shadow map is rendered
     // from the swaying plants and leaves too. mc_Entity / at_midBlock are only
     // provided for terrain; the render-type test keeps entities out.
-    if (abs(mc_Entity.x - 2.0) < 0.5 && abs(mc_Entity.y) > 0.5) {
+    if (isTerrainGeometry && abs(mc_Entity.x - 2.0) < 0.5 && abs(mc_Entity.y) > 0.5) {
         float heightFactor;
         vec3 blockCenter;
 
@@ -86,16 +103,15 @@ void main() {
             worldPos.xyz, heightFactor, blockCenter, cameraPosition,
             frameTimeCounter, weatherBoost, playerPosRel
         );
-    } else if (abs(mc_Entity.x - 7.0) < 0.5 && abs(mc_Entity.y) > 0.5) {
-        // Leaves: whole-block translation, sampled at the block centre. Without
-        // at_midBlock the cube centre cannot be reconstructed from a corner
-        // vertex, so skip it rather than shearing the cube.
-        if (useMidBlock > 0.5) {
-            vec3 blockCenter = worldPos.xyz + at_midBlock.xyz / 64.0;
-            worldPos.xyz += getPlantSwayOffset(
-                blockCenter, cameraPosition, 1.0, frameTimeCounter, weatherBoost
-            );
-        }
+    } else if (isTerrainGeometry && abs(mc_Entity.x - 7.0) < 0.5 && abs(mc_Entity.y) > 0.5) {
+        // Leaves: whole-block translation, sampled at the block centre. On
+        // 1.16 and older at_midBlock is zero, so this falls back to a
+        // per-vertex sample; the wind is smooth enough that the cube only
+        // shears slightly, and the leaves still sway.
+        vec3 blockCenter = worldPos.xyz + at_midBlock.xyz / 64.0;
+        worldPos.xyz += getPlantSwayOffset(
+            blockCenter, cameraPosition, 1.0, frameTimeCounter, weatherBoost
+        );
     }
 #endif
 

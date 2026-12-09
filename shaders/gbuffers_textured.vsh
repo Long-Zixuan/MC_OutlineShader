@@ -17,7 +17,7 @@ uniform float rainStrength;
 uniform float thunderStrength;
 uniform vec3 eyePosition;
 #endif
-#ifdef MC_RENDER_STAGE_HAND_SOLID
+#if defined(MC_RENDER_STAGE_HAND_SOLID) || defined(MC_RENDER_STAGE_TERRAIN_SOLID)
 uniform int renderStage;
 #endif
 
@@ -76,6 +76,20 @@ void main()
 #endif
 #endif
 
+    // Plant/leaf sway is only valid for real terrain. The held item can be
+    // rendered as part of the sleeping player model with a non-hand render
+    // stage; without this gate the sway deforms it and it tears/flickers.
+    bool isTerrainGeometry = true;
+#ifdef MC_RENDER_STAGE_TERRAIN_SOLID
+    isTerrainGeometry = (renderStage == MC_RENDER_STAGE_TERRAIN_SOLID);
+#ifdef MC_RENDER_STAGE_TERRAIN_CUTOUT
+    isTerrainGeometry = isTerrainGeometry || (renderStage == MC_RENDER_STAGE_TERRAIN_CUTOUT);
+#endif
+#ifdef MC_RENDER_STAGE_TERRAIN_CUTOUT_MIPPED
+    isTerrainGeometry = isTerrainGeometry || (renderStage == MC_RENDER_STAGE_TERRAIN_CUTOUT_MIPPED);
+#endif
+#endif
+
 #if PLANT_SWAY == 1
     // Rain and thunder make the wind stronger.
     float weatherBoost = 1.0 + rainStrength;
@@ -96,7 +110,7 @@ void main()
     // block.2 in block.properties groups the plants (grass, flowers, crops,
     // saplings, seagrass, sugar cane, ...). They are rotated around the bottom
     // centre of their block.
-    if (!isHandGeometry && terrainFlag >= 0.5 && abs(mc_Entity.x - 2.0) < 0.5) {
+    if (isTerrainGeometry && !isHandGeometry && terrainFlag >= 0.5 && abs(mc_Entity.x - 2.0) < 0.5) {
         float heightFactor;
         vec3 blockCenter;
 
@@ -149,17 +163,16 @@ void main()
             pos, heightFactor, blockCenter, cameraPosition, frameTimeCounter,
             weatherBoost, playerPosRel
         );
-    } else if (!isHandGeometry && terrainFlag >= 0.5 && abs(mc_Entity.x - 7.0) < 0.5) {
+    } else if (isTerrainGeometry && !isHandGeometry && terrainFlag >= 0.5 && abs(mc_Entity.x - 7.0) < 0.5) {
         // Leaves are full cube models: move the whole block by the wind field
-        // sampled at the block centre. Without at_midBlock (1.14 and older) the
-        // cube centre cannot be reconstructed reliably from a corner vertex, so
-        // skip the sway instead of shearing the cube.
-        if (useMidBlock > 0.5) {
-            vec3 blockCenter = pos + at_midBlock.xyz / 64.0;
-            pos += getPlantSwayOffset(
-                blockCenter, cameraPosition, 1.0, frameTimeCounter, weatherBoost
-            );
-        }
+        // sampled at the block centre. On 1.16 and older there is no
+        // at_midBlock, so blockCenter falls back to the vertex itself; the
+        // wind field is low-frequency, so the cube only gets a small amount of
+        // shear, but the leaves still sway instead of staying frozen.
+        vec3 blockCenter = pos + at_midBlock.xyz / 64.0;
+        pos += getPlantSwayOffset(
+            blockCenter, cameraPosition, 1.0, frameTimeCounter, weatherBoost
+        );
     }
 #endif
 
