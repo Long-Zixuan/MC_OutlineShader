@@ -17,6 +17,9 @@ uniform float rainStrength;
 uniform float thunderStrength;
 uniform vec3 eyePosition;
 #endif
+#ifdef MC_RENDER_STAGE_HAND_SOLID
+uniform int renderStage;
+#endif
 
 varying vec4 color;
 varying vec3 world;
@@ -59,6 +62,20 @@ void main()
     float useMidBlock = 0.0;
 #endif
 
+    // Held items are handled by gbuffers_hand now, but keep this guard for
+    // loaders/programs that still route the hand through gbuffers_textured.
+    bool isHandGeometry = false;
+#ifdef MC_RENDER_STAGE_HAND_SOLID
+    if (renderStage == MC_RENDER_STAGE_HAND_SOLID) {
+        isHandGeometry = true;
+    }
+#ifdef MC_RENDER_STAGE_HAND_TRANSLUCENT
+    if (renderStage == MC_RENDER_STAGE_HAND_TRANSLUCENT) {
+        isHandGeometry = true;
+    }
+#endif
+#endif
+
 #if PLANT_SWAY == 1
     // Rain and thunder make the wind stronger.
     float weatherBoost = 1.0 + rainStrength;
@@ -79,7 +96,7 @@ void main()
     // block.2 in block.properties groups the plants (grass, flowers, crops,
     // saplings, seagrass, sugar cane, ...). They are rotated around the bottom
     // centre of their block.
-    if (terrainFlag >= 0.5 && abs(mc_Entity.x - 2.0) < 0.5) {
+    if (!isHandGeometry && terrainFlag >= 0.5 && abs(mc_Entity.x - 2.0) < 0.5) {
         float heightFactor;
         vec3 blockCenter;
 
@@ -132,7 +149,7 @@ void main()
             pos, heightFactor, blockCenter, cameraPosition, frameTimeCounter,
             weatherBoost, playerPosRel
         );
-    } else if (terrainFlag >= 0.5 && abs(mc_Entity.x - 7.0) < 0.5) {
+    } else if (!isHandGeometry && terrainFlag >= 0.5 && abs(mc_Entity.x - 7.0) < 0.5) {
         // Leaves are full cube models: move the whole block by the wind field
         // sampled at the block centre. Without at_midBlock (1.14 and older) the
         // cube centre cannot be reconstructed reliably from a corner vertex, so
