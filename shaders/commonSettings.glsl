@@ -118,15 +118,45 @@ const float PLAYER_EYE_HEIGHT = 1.62;  // approx. feet offset from eye position
 // weather and grows with rainStrength / thunderStrength.
 vec2 getPlantSwayTilt(vec3 relPos, vec3 cameraPos, float time, float weatherBoost) {
     vec2 worldXZ = relPos.xz + cameraPos.xz;
-    float t = time * PLANT_SWAY_FREQUENCY * weatherBoost;
 
-    // Two overlapping waves make the motion less mechanical and a slow gust
-    // makes some patches move more than others. Everything is a function of
-    // world XZ, so neighbouring plants sway together instead of individually.
-    float phase = dot(worldXZ, vec2(0.45, 0.32)) + t * 1.9;
-    float sway = sin(phase) * 0.7 + sin(phase * 0.53 + 1.7) * 0.3;
-    float side = sin(phase * 1.31 + 0.6) * 0.35;
-    float gust = 0.65 + 0.35 * sin(dot(worldXZ, vec2(0.07, -0.05)) + t * 0.45);
+    // weatherBoost must NOT be multiplied into time: time is large, so a
+    // changing boost during a weather transition would jump the phase and make
+    // the plants twitch. Keep time at the fixed frequency instead.
+    float t = time * PLANT_SWAY_FREQUENCY;
+
+    // Approximate the old "frequency = weatherBoost" behaviour with three
+    // fixed-frequency layers (1x, 2x, 3x). Their phases never jump; only the
+    // weights change with the weather, so transitions stay smooth.
+    float b = clamp(weatherBoost, 1.0, 3.0);
+    float w1 = max(0.0, 1.0 - abs(b - 1.0));
+    float w2 = max(0.0, 1.0 - abs(b - 2.0));
+    float w3 = max(0.0, 1.0 - abs(b - 3.0));
+
+    float spatial = dot(worldXZ, vec2(0.45, 0.32));
+    float p1 = spatial + t * 1.9;
+    float p2 = spatial + t * 1.9 * 2.0;
+    float p3 = spatial + t * 1.9 * 3.0;
+
+    float sway =
+          w1 * (sin(p1) * 0.7 + sin(p1 * 0.53 + 1.7) * 0.3)
+        + w2 * (sin(p2) * 0.7 + sin(p2 * 0.53 + 1.7) * 0.3)
+        + w3 * (sin(p3) * 0.7 + sin(p3 * 0.53 + 1.7) * 0.3);
+
+    float side = 0.35 * (
+          w1 * sin(p1 * 1.31 + 0.6)
+        + w2 * sin(p2 * 1.31 + 0.6)
+        + w3 * sin(p3 * 1.31 + 0.6)
+    );
+
+    float gustSpatial = dot(worldXZ, vec2(0.07, -0.05));
+    float g1 = gustSpatial + t * 0.45;
+    float g2 = gustSpatial + t * 0.45 * 2.0;
+    float g3 = gustSpatial + t * 0.45 * 3.0;
+    float gust = 0.65 + 0.35 * (
+          w1 * sin(g1)
+        + w2 * sin(g2)
+        + w3 * sin(g3)
+    );
 
     vec2 tilt = (vec2(0.8, 0.6) * sway + vec2(-0.6, 0.8) * side) * gust;
     return tilt * (PLANT_SWAY_AMPLITUDE * weatherBoost);
