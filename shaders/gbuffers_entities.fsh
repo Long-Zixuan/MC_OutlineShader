@@ -318,7 +318,11 @@ void main()
     float normalLenSq = dot(normalWorld, normalWorld);
     // Text / billboards have no normal (gl_Normal == 0): normalLenSq is 0 / NaN,
     // so the comparison fails and they stay lightmap-only.
-    if (terrainFlag < 0.5 && normalLenSq > 0.5) {
+    // This program only renders entities / block entities / particles. Their
+    // mc_Entity / at_midBlock data is not a reliable "is terrain" flag, and when
+    // it falsely reports terrain the entity branch below was skipped entirely,
+    // leaving every entity flat (lightmap only) with shadows disabled.
+    if (normalLenSq > 0.5) {
         normalWorld *= inversesqrt(normalLenSq);
         vec3 lightDir0 = normalize(vec3(0.2, 1.0, -0.7));
         vec3 lightDir1 = normalize(vec3(-0.2, 1.0, 0.7));
