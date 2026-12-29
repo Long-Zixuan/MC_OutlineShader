@@ -70,7 +70,7 @@ option.BLOCK_LIGHT_INTENSITY.comment = Brightness of block lights such as torche
 option.BLOCK_LIGHT_SHADOW_BOOST = Torch Light in Shadow
 option.BLOCK_LIGHT_SHADOW_BOOST.comment = Extra block light brightness on faces the sun does not reach (in shadow or facing away). Raise it when torches look too weak on dark faces, 1.0 turns the boost off
 option.SUN_WARMTH = Sunlight Warmth
-option.SUN_WARMTH.comment = How warm direct sunlight looks with shadows enabled; 0 is the original neutral colour, 1 is warmest (default). Only applies in daytime; night and shadows-off are unchanged
+option.SUN_WARMTH.comment = Strength of the time-of-day tint on direct sunlight with shadows enabled; 0 = neutral. Warm yellow at noon, red-orange at sunrise/sunset; night and shadows-off are unchanged
 
 option.PLANT_SWAY = Plant Wind Sway
 option.PLANT_SWAY.comment = Grass, flowers, crops, saplings, leaves and other plants sway in the wind; rain and thunder make the wind stronger

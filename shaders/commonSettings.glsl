@@ -68,22 +68,31 @@ float vanillaFaceShade(vec3 worldNormal) {
 }
 
 // ---------------------------------------------------------------------------
-// Sunlight warmth (shadowed lighting path only)
+// Sunlight colour (shadowed lighting path only)
 // The stylised shadow path lights the lit side with the grayscale toon ramp,
-// so direct sunlight reads neutral/cold. Tint only the direct-sun part warm,
-// and only while the sun is up: sunAngle is 0 at sunrise, 0.25 at noon, 0.5
-// at sunset and 0.75 at midnight (OptiFine / Iris uniform), so the sine below
-// is positive through the day and clamped to 0 for the whole night. The tint
-// is exactly white at night and fades in/out around sunrise and sunset.
+// so direct sunlight reads neutral/cold. Tint only the direct-sun part and
+// follow the sun's height: red-orange near the horizon (sunrise/sunset),
+// warm yellow high in the sky (noon).
+//
+// sunAngle is 0 at sunrise, 0.25 at noon, 0.5 at sunset and 0.75 at midnight
+// (OptiFine / Iris uniform), so sin(sunAngle * 2pi) is the sun height, positive
+// by day and negative at night. "sunHeight" below is that value clamped to
+// 0..1, and "dayFade" is exactly 0 at and below the horizon, so the tint is
+// exactly white for the whole night and fades in/out smoothly at sunrise and
+// sunset. SUN_WARMTH 0 restores the original neutral white.
+//
 // Callers must stay inside `#if ENABLE_SHADOWS == 1`: the shadows-off path and
 // the sky / fog colours are intentionally left untouched.
 // ---------------------------------------------------------------------------
-#define SUN_WARMTH 1.0 // Warmth of direct sunlight [0.0 0.25 0.5 0.75 1.0]
-const vec3 SUN_WARM_COLOR = vec3(1.10, 0.97, 0.80);
+#define SUN_WARMTH 1.0 // Strength of the time-of-day sunlight colour [0.0 0.25 0.5 0.75 1.0]
+const vec3 SUN_NOON_COLOR = vec3(1.08, 1.00, 0.82);    // warm yellow at noon
+const vec3 SUN_HORIZON_COLOR = vec3(1.20, 0.82, 0.55); // red-orange at sunrise / sunset
 
 vec3 getSunlightTint(float sunAngle) {
-    float dayAmount = clamp(sin(sunAngle * 6.28318530718), 0.0, 1.0);
-    return mix(vec3(1.0), SUN_WARM_COLOR, dayAmount * SUN_WARMTH);
+    float sunHeight = clamp(sin(sunAngle * 6.28318530718), 0.0, 1.0); // 0 horizon, 1 noon
+    float dayFade = smoothstep(0.0, 0.08, sunHeight);                 // 0 at / below horizon
+    vec3 sunColor = mix(SUN_HORIZON_COLOR, SUN_NOON_COLOR, smoothstep(0.0, 0.8, sunHeight));
+    return mix(vec3(1.0), sunColor, dayFade * SUN_WARMTH);
 }
 
 vec3 distortShadow(vec3 pos) {
