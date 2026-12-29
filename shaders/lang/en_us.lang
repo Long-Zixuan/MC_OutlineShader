@@ -80,6 +80,10 @@ option.PLANT_SWAY_AMPLITUDE = Sway Amplitude
 option.PLANT_SWAY_AMPLITUDE.comment = Maximum sway amount; radians for grass and flowers, blocks for leaves
 option.PLANT_SWAY_FREQUENCY = Sway Frequency
 option.PLANT_SWAY_FREQUENCY.comment = How fast the plants sway
+option.PLANT_BACKLIGHT_SATURATION = Backlit Plant Saturation
+option.PLANT_BACKLIGHT_SATURATION.comment = How much extra saturation swaying plants (leaves excluded) get when backlit; 0 disables it, default 1.0
+option.PLANT_BACKLIGHT_BRIGHTNESS = Backlit Plant Brightness
+option.PLANT_BACKLIGHT_BRIGHTNESS.comment = Brightness multiplier for backlit plants; 1.0 leaves it unchanged, default 1.25
 
 option.WATER_REFLECTIONS = Water Reflections
 option.WATER_REFLECTIONS.comment = Only works at MC version 1.8.9 and above

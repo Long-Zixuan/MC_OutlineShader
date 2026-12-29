@@ -79,6 +79,10 @@ option.PLANT_SWAY_AMPLITUDE = 植物摇摆幅度
 option.PLANT_SWAY_AMPLITUDE.comment = 植物随风摆动的最大幅度；草和花为最大旋转角度（弧度），树叶为方块位移
 option.PLANT_SWAY_FREQUENCY = 植物摇摆频率
 option.PLANT_SWAY_FREQUENCY.comment = 植物摆动的快慢
+option.PLANT_BACKLIGHT_SATURATION = 背光植物饱和度
+option.PLANT_BACKLIGHT_SATURATION.comment = 随风摇摆的植物（不含树叶）在背光时提高饱和度的程度；0 为关闭，默认 1.0
+option.PLANT_BACKLIGHT_BRIGHTNESS = 背光植物亮度
+option.PLANT_BACKLIGHT_BRIGHTNESS.comment = 背光植物提亮的倍率；1.0 为不提升，默认 1.25
 
 option.WATER_REFLECTIONS = 水反开关
 option.WATER_REFLECTIONS.comment = 仅支持1.8.9 及以上版本

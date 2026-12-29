@@ -276,6 +276,10 @@ void main()
     // `shad` is the light factor that is multiplied into the texture color at the end.
     // It is declared inside each branch below.
 
+    // Filled by the shadowed branch below for swaying plants (block.2, id 2).
+    // 0 for everything else and for the vanilla (shadows off) path.
+    float plantBacklight = 0.0;
+
 #if ENABLE_SHADOWS == 0
     // ---------------- Vanilla lighting (shadows disabled) ----------------
     vec3 shad;
@@ -436,6 +440,12 @@ void main()
 	// and it can overshoot 1 on lit faces, hence the clamp.
 	float shadowAmount = clamp(1.0 - dot(sLight, vec3(1.0 / 3.0)), 0.0, 1.0);
 
+    // Swaying plants in block.2 (id 2) - grass, flowers, crops, saplings, ...
+    // but not leaves (block.7, id 7). Remember how backlit they are.
+    if (abs(id - 2.0) < 0.5) {
+        plantBacklight = shadowAmount;
+    }
+
 	// Sky light and block light are kept apart here.
 	// The sun terms below (shadow visibility, N·L, LAMBERT_MODE) only describe how
 	// much *sky* light reaches a face. Applying them to the block light as well is
@@ -492,6 +502,18 @@ void main()
 #endif // ENABLE_SHADOWS == 0
 
     col *= vec4(shad*(1.-blindness),1) + shine;
+
+    // Backlit swaying plants (block.2, id 2; leaves id 7 excluded): push the
+    // chroma outward and lift the brightness a little instead of letting the
+    // shaded side fall to a dark, desaturated silhouette. plantBacklight is 0
+    // on the shadows-off path, so that path stays untouched.
+    if (plantBacklight > 0.0) {
+        float luma = dot(col.rgb, vec3(0.2126, 0.7152, 0.0722));
+        float backlight = plantBacklight * (1.0 - blindness);
+        vec3 backlit = mix(vec3(luma), col.rgb, 1.0 + backlight * PLANT_BACKLIGHT_SATURATION);
+        backlit *= mix(1.0, PLANT_BACKLIGHT_BRIGHTNESS, backlight);
+        col.rgb = max(backlit, vec3(0.0));
+    }
 
     // Apply entity color
     col.rgb = mix(col.rgb,entityColor.rgb,entityColor.a);
