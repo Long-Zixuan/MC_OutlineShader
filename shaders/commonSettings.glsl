@@ -129,16 +129,17 @@ const float PLANT_PLAYER_ANGLE = 1.2;  // max push angle in radians
 const float PLAYER_EYE_HEIGHT = 1.62;  // approx. feet offset from eye position
 
 // ---------------------------------------------------------------------------
-// Backlit plants
+// Plant translucency
 // The swaying plants in block.2 (id 2: grass, flowers, crops, saplings, ...)
 // should not fall to a dark, desaturated silhouette when the sun is behind
-// them. On the shadowed lighting path, the shaded part gets its chroma pushed
-// outward and a small brightness lift, scaled by shadowAmount
+// them. With this option ON, the shadowed lighting path pushes their chroma
+// outward and lifts the brightness a little, scaled by shadowAmount
 // (0 = sunlit, 1 = fully backlit / shadowed). Leaves (block.7, id 7) are
-// intentionally excluded.
+// intentionally excluded. OFF (the default) keeps the original picture.
 // ---------------------------------------------------------------------------
-#define PLANT_BACKLIGHT_SATURATION 1.0 // Extra saturation for backlit plants [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0]
-#define PLANT_BACKLIGHT_BRIGHTNESS 1.25 // Brightness lift for backlit plants [1.0 1.1 1.25 1.5 1.75 2.0]
+#define PLANT_TRANSLUCENCY OFF // Plant translucency: backlit swaying plants become brighter and more saturated (leaves excluded) [OFF ON]
+#define PLANT_BACKLIGHT_SATURATION 1.0 // Extra saturation for backlit plants (only with PLANT_TRANSLUCENCY ON) [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0]
+#define PLANT_BACKLIGHT_BRIGHTNESS 1.25 // Brightness lift for backlit plants (only with PLANT_TRANSLUCENCY ON) [1.0 1.1 1.25 1.5 1.75 2.0]
 
 // ---------------------------------------------------------------------------
 // Water

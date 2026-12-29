@@ -442,9 +442,11 @@ void main()
 
     // Swaying plants in block.2 (id 2) - grass, flowers, crops, saplings, ...
     // but not leaves (block.7, id 7). Remember how backlit they are.
+#if PLANT_TRANSLUCENCY == 1
     if (abs(id - 2.0) < 0.5) {
         plantBacklight = shadowAmount;
     }
+#endif
 
 	// Sky light and block light are kept apart here.
 	// The sun terms below (shadow visibility, N·L, LAMBERT_MODE) only describe how
@@ -507,6 +509,7 @@ void main()
     // chroma outward and lift the brightness a little instead of letting the
     // shaded side fall to a dark, desaturated silhouette. plantBacklight is 0
     // on the shadows-off path, so that path stays untouched.
+#if PLANT_TRANSLUCENCY == 1
     if (plantBacklight > 0.0) {
         float luma = dot(col.rgb, vec3(0.2126, 0.7152, 0.0722));
         float backlight = plantBacklight * (1.0 - blindness);
@@ -514,6 +517,7 @@ void main()
         backlit *= mix(1.0, PLANT_BACKLIGHT_BRIGHTNESS, backlight);
         col.rgb = max(backlit, vec3(0.0));
     }
+#endif
 
     // Apply entity color
     col.rgb = mix(col.rgb,entityColor.rgb,entityColor.a);

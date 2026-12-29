@@ -73,6 +73,8 @@ option.SUN_WARMTH.comment = 开启阴影时直射阳光的暖色强度；0 为�
 
 option.PLANT_SWAY = 植物摇摆开关
 option.PLANT_SWAY.comment = 开启后草、花、作物、树苗和树叶等植物会随风摆动；雨天和雷暴时风力更强
+option.PLANT_TRANSLUCENCY = 植物透光
+option.PLANT_TRANSLUCENCY.comment = 开启后背光植物（不含树叶）会提亮并提高饱和度，看起来像透光；关闭恢复原来的画面（默认关闭）
 option.PLANT_PLAYER_INTERACTION = 玩家踩草交互
 option.PLANT_PLAYER_INTERACTION.comment = 玩家走近或穿过草时把草推开（只支持本地玩家）
 option.PLANT_SWAY_AMPLITUDE = 植物摇摆幅度
@@ -100,6 +102,8 @@ profile.comment=VanillaStyle - 原版風格；Low - 低配；Normal - 普通；H
 
 value.PLANT_SWAY.ON = §2开
 value.PLANT_SWAY.OFF = §4关
+value.PLANT_TRANSLUCENCY.ON = §2开
+value.PLANT_TRANSLUCENCY.OFF = §4关
 value.PLANT_PLAYER_INTERACTION.ON = §2开
 value.PLANT_PLAYER_INTERACTION.OFF = §4关
 value.WATER_REFLECTIONS.ON = §2开
