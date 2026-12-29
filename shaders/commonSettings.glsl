@@ -67,6 +67,25 @@ float vanillaFaceShade(vec3 worldNormal) {
     return (a.x > a.z) ? 0.6 : 0.8;
 }
 
+// ---------------------------------------------------------------------------
+// Sunlight warmth (shadowed lighting path only)
+// The stylised shadow path lights the lit side with the grayscale toon ramp,
+// so direct sunlight reads neutral/cold. Tint only the direct-sun part warm,
+// and only while the sun is up: sunAngle is 0 at sunrise, 0.25 at noon, 0.5
+// at sunset and 0.75 at midnight (OptiFine / Iris uniform), so the sine below
+// is positive through the day and clamped to 0 for the whole night. The tint
+// is exactly white at night and fades in/out around sunrise and sunset.
+// Callers must stay inside `#if ENABLE_SHADOWS == 1`: the shadows-off path and
+// the sky / fog colours are intentionally left untouched.
+// ---------------------------------------------------------------------------
+#define SUN_WARMTH 1.0 // Warmth of direct sunlight [0.0 0.25 0.5 0.75 1.0]
+const vec3 SUN_WARM_COLOR = vec3(1.10, 0.97, 0.80);
+
+vec3 getSunlightTint(float sunAngle) {
+    float dayAmount = clamp(sin(sunAngle * 6.28318530718), 0.0, 1.0);
+    return mix(vec3(1.0), SUN_WARM_COLOR, dayAmount * SUN_WARMTH);
+}
+
 vec3 distortShadow(vec3 pos) {
     #if SHADOW_DISTORTION == 1
         float factor = length(pos.xy) + SHADOW_DISTORT_REDUCTION;

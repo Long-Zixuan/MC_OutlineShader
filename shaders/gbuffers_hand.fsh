@@ -19,6 +19,7 @@ uniform mat4 shadowProjectionInverse;
 uniform vec4 entityColor;
 uniform vec3 shadowLightPosition;
 uniform vec3 skyColor;
+uniform float sunAngle;
 uniform vec3 cameraPosition;
 uniform ivec2 atlasSize;
 uniform float blindness;
@@ -480,9 +481,12 @@ void main()
      // Non-emissive blocks: normal lighting
     #if ENABLE_DIRECTIONAL_LIGHTING == 1
         vec3 lambertCol = texture2D(ramptex,vec2(lambert, 0.5)).rgb;
-        shad = ((skyColor*.5+.2) * (vec3(1) - lambertCol) + lambertCol) * skyLight + blockLight;
+        // Warm only the direct-sun part; the skyColor ambient term stays cool.
+        // getSunlightTint() is white at night (sunAngle >= 0.5), and this whole
+        // block only exists in the ENABLE_SHADOWS == 1 branch.
+        shad = ((skyColor*.5+.2) * (vec3(1) - lambertCol) + lambertCol * getSunlightTint(sunAngle)) * skyLight + blockLight;
     #else
-        shad = vec3(1) * skyLight + blockLight;
+        shad = getSunlightTint(sunAngle) * skyLight + blockLight;
     #endif
         
 #endif // ENABLE_SHADOWS == 0

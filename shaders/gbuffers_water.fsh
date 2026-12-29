@@ -20,6 +20,7 @@ uniform mat4 shadowProjectionInverse;
 uniform vec4 entityColor;
 uniform vec3 shadowLightPosition;
 uniform vec3 skyColor;
+uniform float sunAngle;
 uniform vec3 cameraPosition;
 uniform ivec2 atlasSize;
 uniform float blindness;
@@ -312,9 +313,18 @@ void main()
     // Apply lighting, biome colors, and other effects
     #if ENABLE_DIRECTIONAL_LIGHTING == 1
         vec3 lambertCol = texture2D(ramptex,vec2(lambert, 0.5)).rgb;
+        #if ENABLE_SHADOWS == 1
+            // Warm only the direct-sun part; the skyColor ambient term stays cool.
+            // getSunlightTint() is white at night (sunAngle >= 0.5).
+            lambertCol *= getSunlightTint(sunAngle);
+        #endif
         vec3 shad = ((skyColor*.5+.2) * (vec3(1) - lambertCol) + lambertCol) * skyLight + blockLight;
     #else
-        vec3 shad = vec3(1) * skyLight + blockLight;
+        #if ENABLE_SHADOWS == 1
+            vec3 shad = getSunlightTint(sunAngle) * skyLight + blockLight;
+        #else
+            vec3 shad = vec3(1) * skyLight + blockLight;
+        #endif
     #endif
     
     col *= vec4(shad*(1.-blindness),1) + shine;

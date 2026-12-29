@@ -68,6 +68,8 @@ option.BLOCK_LIGHT_INTENSITY = 方块光源亮度
 option.BLOCK_LIGHT_INTENSITY.comment = 火把、灯笼等方块光源的亮度
 option.BLOCK_LIGHT_SHADOW_BOOST = 阴影中的火把光
 option.BLOCK_LIGHT_SHADOW_BOOST.comment = 太阳照不到的面（阴影中或背光面）上额外的方块光亮度。觉得背光面火把太暗可以调高，1.0 表示不额外增强
+option.SUN_WARMTH = 太阳光暖度
+option.SUN_WARMTH.comment = 开启阴影时直射阳光偏暖的程度；0 为原色，1 最暖（默认）。只在白天生效，夜晚和未开启阴影时不变
 
 option.PLANT_SWAY = 植物摇摆开关
 option.PLANT_SWAY.comment = 开启后草、花、作物、树苗和树叶等植物会随风摆动；雨天和雷暴时风力更强
