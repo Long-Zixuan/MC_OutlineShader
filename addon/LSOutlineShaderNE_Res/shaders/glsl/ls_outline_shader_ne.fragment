@@ -1,18 +1,26 @@
 // __multiversion__
+// The loader prepends "#version 100" on GLES2 devices and "#version 300 es"
+// on GLES3 devices.  GLES2 has no dFdx/dFdy unless this extension is enabled
+// (desktop GL and GLES3 have them in the core language).
+#if __VERSION__ < 300
+#extension GL_OES_standard_derivatives : enable
+#endif
 precision highp float;
 // =============================================================================
 // Outline Shader - NetEase Minecraft (China) Edition port
 // Ported from: shaders/final.fsh  (LZX.Celluloid.Project)
 //
-// The outline algorithm below is the original code, unchanged:
-//   getRimIntensity(), screenSpaceToViewSpace(), screenDepth2LinearDepth(),
-//   the four RIM_OFFECT depth taps, OUTLINE_MODE, SCREEN_VALUE, PAPER_WORLD.
+// The outline algorithm below is the original code:
+//   getRimIntensity(), screenDepth2LinearDepth(), the four RIM_OFFECT depth
+//   taps, OUTLINE_MODE, SCREEN_VALUE, PAPER_WORLD.
 //
-// Only the engine interface was adapted (nothing in the maths was rewritten):
+// Only the engine interface was adapted:
 //   colortex0                -> TEXTURE_0   (post-process colour buffer)
 //   depthtex0                -> TEXTURE_2   (post-process depth buffer)
-//   gbufferProjectionInverse -> inverse(PROJ), assigned once per frame to the
-//                               global of the same name used by the original
+//   screenSpaceToViewSpace   -> direct near/far formula (mathematically
+//                               equivalent, but needs no inverse(); GLSL ES
+//                               1.00 has no inverse() and the matrix inverse
+//                               is also wasteful per pixel on mobile GPUs)
 //   uniform float far        -> FAR_CHUNKS_DISTANCE
 //   viewWidth  / viewHeight  -> TEXTURE_DIMENSIONS.xy (UV-derivative fallback)
 //   uniforms gaux3/gaux4     -> TEXTURE_3   (cel_ramp.png, bindTexture slot 3)
@@ -27,7 +35,10 @@ precision highp float;
 
 LAYOUT_BINDING(0) uniform sampler2D TEXTURE_0; // previous pass colour
 LAYOUT_BINDING(1) uniform sampler2D TEXTURE_1; // untouched scene colour
-LAYOUT_BINDING(2) uniform sampler2D TEXTURE_2; // scene depth
+// highp is required for the depth lookup on mobile GPUs: the default sampler
+// precision is lowp in GLSL ES, which is not enough to resolve the small
+// depth differences this shader looks for.
+LAYOUT_BINDING(2) uniform highp sampler2D TEXTURE_2; // scene depth
 LAYOUT_BINDING(3) uniform sampler2D TEXTURE_3; // cel_ramp.png (bindTexture)
 
 uniform vec4 EXTRA_VECTOR1; // (THRESHOLD, RIM_OFFECT, OUTLINE_COL, OUTLINE_MODE)
@@ -66,9 +77,6 @@ uniform vec4 EXTRA_VECTOR3; // (CEL, PAPER_WORLD, reserved, reserved)
 // `texcoord`, NetEase's full-screen header names it `uv`.
 #define texcoord uv
 
-// The original function reads the OptiFine uniform `gbufferProjectionInverse`.
-// Instead of rewriting the function, keep the name and fill it once in main().
-mat4 gbufferProjectionInverse;
 // Screen size, filled once in main(). TEXTURE_DIMENSIONS is the engine value;
 // for a full-screen pass the UV derivatives give the same size and are used as
 // a fallback if that uniform is unavailable.
@@ -88,7 +96,9 @@ float getRimIntensity(float depthOft1,float depthOft2,float depth)
    float rampValue = 0.0001;
    if(LINEAR_DEPTH == ON)
    {
-      rampValue = pow((1 - depth) * LinearDepthMultiplier, LinearDepthBias);
+      // NOTE: "1.0", not "1".  GLSL ES has no implicit int->float conversion,
+      // so "1 - depth" fails to compile on phones (while desktop GL accepts it).
+      rampValue = pow((1.0 - depth) * LinearDepthMultiplier, LinearDepthBias);
    }
    //rampValue = rampValue * (1 + depth * 1);
    float isRamp = step(rampValue,abs(depthDiffer1+depthDiffer2));
@@ -116,20 +126,25 @@ float getRimIntensity(float depthOft1,float depthOft2,float depth)
    return min(rimIntensity,isRamp) * isEdge;
 }
 
-float screenSpaceToViewSpace(float depth, mat4 projInv) {
-	depth = depth * 2.0 - 1.0;
-	return projInv[3].z / (projInv[2].w * depth + projInv[3].w);
-}
-
 float screenDepth2LinearDepth(float depth)
 {
    if(LINEAR_DEPTH == OFF)
    {
       return depth;
    }
-   float viewDepth = screenSpaceToViewSpace(depth, gbufferProjectionInverse);
-   float linearDepth = max(-viewDepth, 0.0);
-   float actualMaxDistance = float(far);
+   // Recover the view-space distance directly from the MCPE window depth.
+   // This is algebraically identical to
+   //     -screenSpaceToViewSpace(depth, inverse(PROJ))
+   // but only needs the engine's near/far values:
+   //     distance = n*f / (f - depth*(f-n))
+   // (same formula as vanilla_netease/shaders/glsl/depth_sample.fragment).
+   // It avoids inverse(PROJ) completely: GLSL ES 1.00 has no inverse(), and
+   // inverting a matrix per pixel is needlessly expensive on mobile GPUs.
+   float n = 0.025;
+   float f = far;
+   float viewDistance = (f * n) / (f - depth * (f - n));
+   float linearDepth = max(viewDistance, 0.0);
+   float actualMaxDistance = f;
    float p = 0.0; // FALLOFF_CURVE, kept at the pack default
    if(p != 0.0)
    {
@@ -171,20 +186,15 @@ float sampleCelRamp(float luma)
 
 void main()
 {
-   // The inverse is only needed by the LINEAR_DEPTH branch; with the default
-   // OFF the original code never reads gbufferProjectionInverse.
-   if (LINEAR_DEPTH == ON)
-   {
-      gbufferProjectionInverse = inverse(PROJ);
-   }
-
    g_screenSize = TEXTURE_DIMENSIONS.xy;
+#if __VERSION__ >= 300 || defined(GL_OES_standard_derivatives)
    if (g_screenSize.x < 2.0 || g_screenSize.y < 2.0)
    {
       g_screenSize = vec2(
          1.0 / max(abs(dFdx(uv.x)), 1e-6),
          1.0 / max(abs(dFdy(uv.y)), 1e-6));
    }
+#endif
 
    // gbuffers output (colortex0 in the original pack)
    vec4 finalColor = texture2D(TEXTURE_0, texcoord);

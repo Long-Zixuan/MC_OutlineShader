@@ -7,7 +7,7 @@
   `screenSpaceToViewSpace`、`screenDepth2LinearDepth`、四个 `RIM_OFFECT`
   深度采样、`OUTLINE_MODE`、`SCREEN_VALUE`、纸世界、纹理描边）。
 - 只改引擎接口：`colortex0 → TEXTURE_0`、`depthtex0 → TEXTURE_2`、
-  `gbufferProjectionInverse → inverse(PROJ)`、`far → FAR_CHUNKS_DISTANCE`、
+  `线性深度 → 由窗口深度和近/远平面直接换算`、`far → FAR_CHUNKS_DISTANCE`、
   `#define → EXTRA_VECTOR`。
 - 原版 18 个可调参数全部接入；按需求把纹理描边 3 项从设置页隐藏（参数保留默认值），
   其余 15 项 + 一个总开关通过自定义 UI 调节，改动即时生效并持久化。
@@ -228,7 +228,7 @@ logo 已移出设置面板，放在**屏幕左下角**（红圈位置）：
 |---|---|---|
 | `uniform sampler2D colortex0` | `TEXTURE_0` | 后处理链上一 pass 的颜色 |
 | `uniform sampler2D depthtex0` | `TEXTURE_2` | 后处理深度图（`depth_enable: true`） |
-| `uniform mat4 gbufferProjectionInverse` | 全局 `gbufferProjectionInverse`，`LINEAR_DEPTH=ON` 时在 `main()` 里 `= inverse(PROJ)` | 网易没有这个 uniform；名字保留，函数体不用动 |
+| `uniform mat4 gbufferProjectionInverse` | `LINEAR_DEPTH=ON` 时用 `n*f/(f-depth*(f-n))`（官方 `depth_sample` 同式）直接换算视空间距离 | 等价、无需 `inverse()`，GLES2/GLES3 都能编译；网易没有这个 uniform |
 | `uniform float far` | `FAR_CHUNKS_DISTANCE` | 网易内置 uniform（与引擎深度远平面一致） |
 | `uniform float viewWidth/viewHeight` | `TEXTURE_DIMENSIONS.xy`（异常时 UV 导数回退） | 全屏颜色缓冲尺寸 |
 | `#define` 参数 | `EXTRA_VECTOR1..3` | Python 运行时改参数 |
@@ -284,6 +284,10 @@ shadowMapResolution / BLOCK_LIGHT_* / Shininess` 全部接进去，保证每个�
 6. 后处理作用于世界画面，不改变物品栏 / 聊天 / UI。
 7. 仅适用于**非渲染龙**（OpenGL 材质系统）的网易基岩版；RenderDragon 的
    ShaderSDK/CSS 是另一套接口（`StandardSurfaceOutput`），不能直接加载本 GLSL。
+8. 手机端按 GLSL ES（`#version 100` / `#version 300 es`）严格编译：不能写
+   `1 - float` 这类隐式转换，GLES2 没有 `inverse()`，`dFdx/dFdy` 需要
+   `GL_OES_standard_derivatives`。手机端全部后处理消失的排查与修复见
+   [MOBILE_COMPAT.md](MOBILE_COMPAT.md)。
 
 ---
 

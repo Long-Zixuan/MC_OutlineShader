@@ -1,5 +1,11 @@
 # 移植对照（Outline Shader → 网易我的世界）
 
+> **手机端兼容性修订（2026-12）**：原 `screenSpaceToViewSpace(inverse(PROJ))`
+> 已替换为等价的近/远平面深度公式，`getRimIntensity` 中的 `1 - depth`
+> 已改为 `1.0 - depth`，并补了 GLES2 的导数扩展声明与深度采样 `highp`。
+> 下文出现的 `inverse(PROJ)` / `screenSpaceToViewSpace` 是桌面版移植时的
+> 历史描述，当前实现以 shader 和 [MOBILE_COMPAT.md](MOBILE_COMPAT.md) 为准。
+
 本文件记录“原文件 → 新文件”的对应关系，以及每一处**接口替换**。原则：
 
 1. 描边/核心数学 **逐行保留**，不改公式、不改阈值、不改采样偏移。
