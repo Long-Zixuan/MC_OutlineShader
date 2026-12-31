@@ -203,7 +203,7 @@ Style:
 | 分组标题 | `label` |
 | 手机/PC 适配 | 屏幕右侧全高黑底；面板宽 42%（最大 360），行高按面板高度百分比，15 行完整显示 |
 | 左下角 logo | `image`（屏幕左下角，`textures/ls_outline_shader/logo.png`，屏幕宽 12%、高 5%） |
-| 关闭 | 面板底部右侧深红 `关闭` 按钮 / **Esc**（`PopTopUI`），两颗按钮各占 46% 宽 |
+| 关闭 | 面板底部右侧深红 `关闭` 按钮 / **Esc** / **安卓系统返回键**（`OnBackButtonReleaseClientEvent`，与 Esc 相同走 `CloseCustomUI`），两颗按钮各占 46% 宽 |
 | 重置 | 面板底部左侧 `重置` 按钮：所有选项回默认值，立即写后处理并保存 |
 
 > `TextureOutline` 的 3 项没有放进 `UI_ROWS`，面板不显示；参数仍以默认值

@@ -113,6 +113,15 @@ class LSOutlineShaderNEClient(ClientSystem):
             self,
             self.OnKeyPressInGame
         )
+        # Android system back button (navigation bar / back gesture).  The
+        # engine only exposes this event on Android; iOS has no such button.
+        self.ListenForEvent(
+            clientApi.GetEngineNamespace(),
+            clientApi.GetEngineSystemName(),
+            "OnBackButtonReleaseClientEvent",
+            self,
+            self.OnBackButtonReleaseClientEvent
+        )
         self.ListenForEvent(
             clientApi.GetEngineNamespace(),
             clientApi.GetEngineSystemName(),
@@ -202,6 +211,15 @@ class LSOutlineShaderNEClient(ClientSystem):
         if not self._custom_ui_open:
             return
         print("[LSOutlineShaderNE] ESC pressed, closing custom UI")
+        self.CloseCustomUI()
+
+    def OnBackButtonReleaseClientEvent(self, args=None):
+        # Same behaviour as pressing ESC on PC: save the settings and close
+        # only our custom settings screen.  When no settings screen is open
+        # the event is ignored so the game keeps its normal back behaviour.
+        if not self._custom_ui_open:
+            return
+        print("[LSOutlineShaderNE] Android back button pressed, closing custom UI")
         self.CloseCustomUI()
 
     def CloseCustomUI(self):
